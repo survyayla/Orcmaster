@@ -4,7 +4,7 @@
 
 ![Kırık Kapı avlusundaki Köz Muhafızı](docs/screenshots/guard.png)
 
-[Kamp](docs/screenshots/camp.png) · [Warrior profili](docs/screenshots/portrait.png) · [Oyun kamerası](docs/screenshots/arena.png)
+[Godot videosu · 24 sn](docs/video/Warrior.mp4) · [Kamp](docs/screenshots/camp.png) · [Warrior profili](docs/screenshots/portrait.png) · [Oyun kamerası](docs/screenshots/arena.png)
 
 Godot 4.7.2 ile çalışan kamp ve hareket prototipi. Godot proje yöneticisinde `game/project.godot` dosyasını içe aktarın. İlk içe aktarma tamamlanınca F5 ile çalıştırın. Arşivleri açmak gerekmez.
 
