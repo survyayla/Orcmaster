@@ -48,6 +48,57 @@ func check_helmet(foe):
 			horns[int(v.x>0.)]=true
 	assert(horns.all(func(bound): return bound))
 
+func touch(scene,pad:int,pressed:bool):
+	var e:=InputEventScreenTouch.new()
+	e.position=scene.pads[pad].get_rect().get_center()
+	e.index=pad
+	e.pressed=pressed
+	scene._input(e)
+
+func check_touch(scene):
+	var game=scene.run
+	touch(scene,0,true)
+	var drag:=InputEventScreenDrag.new()
+	drag.index=0
+	drag.position=scene.pads[0].get_rect().get_center()+Vector2.UP*80.
+	scene._input(drag)
+	for i in 22: scene._physics_process(1./60.)
+	touch(scene,0,false)
+	touch(scene,1,true)
+	var swings:=[]
+	for i in 300:
+		scene._physics_process(1./60.)
+		if scene.action>=0 and scene.action not in swings: swings.append(scene.action)
+	touch(scene,1,false)
+	assert(swings.size()==3)
+	assert(game.total>=1)
+	print("PASS touch movement and three-hit combo ",swings,"  kills ",game.total)
+	for i in 110:
+		scene._physics_process(1./60.)
+	assert(scene.busy==0.)
+	touch(scene,2,true)
+	assert(scene.rolling and game.invulnerable())
+	touch(scene,2,false)
+	for frame in 50: scene._physics_process(1./60.)
+	assert(not scene.rolling)
+	print("PASS roll and recovery")
+
+func check_camera(scene):
+	var game=scene.run
+	for w in 8:
+		game.wave=w
+		for z in [game.FRONT[w],game.BACK[w]]:
+			for side in [-1.,1.]:
+				scene.body.position=Vector3(game.WIDTH[w]*side,0,z)
+				for yaw in 24:
+					scene.yaw=yaw*TAU/24.
+					for pitch in [15.,40.]:
+						scene.pitch=pitch
+						scene.update_camera(.25)
+						assert(scene.camera.position.is_finite())
+						assert(not scene.camera.is_position_behind(scene.body.position+Vector3.UP))
+	print("PASS 1536 camera poses in 8 encounters")
+
 func test():
 	var scene=load("res://arena.tscn").instantiate()
 	root.add_child(scene)
@@ -90,11 +141,13 @@ func test():
 	assert(level.unlocked==4 and crossed==7)
 	game.attempt_again()
 	assert(game.wave==0 and level.unlocked==0 and game.total==0)
+	check_touch(scene)
 	for i in 900:
 		if game.wave==1: break
 		Driver.step(scene)
 	assert(game.wave==1)
 	wait_for_defeat(scene)
 	assert(game.wave==1 and level.unlocked==1 and game.total==2)
+	check_camera(scene)
 	print("PASS eight sequential fights, wall collision, defeat, retry, reinforcements, victory and replay")
 	quit()
