@@ -1,6 +1,12 @@
 extends Node3D
 
 const COMBO = ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C"]
+var equipment:=preload("res://gear.gd").new()
+var attributes:Dictionary
+
+func scaled_damage(amount:int)->int:
+	return roundi(amount*attributes.attack/30.)
+
 var expedition:=true
 var run
 var room
@@ -33,10 +39,11 @@ func _ready():
 	add_child(body)
 	body.add_child(hero)
 	hero.rotation.y = PI
-	var rig := preload("res://warrior.gd").equip(hero,player)
+	attributes=equipment.current()
+	var rig := preload("res://warrior.gd").equip(hero,player,equipment.worn)
 	var trail := preload("res://slash.gd").new()
 	add_child(trail)
-	trail.setup(rig,player)
+	trail.setup(rig,player,equipment.worn[preload("res://gear.gd").Slot.SWORD])
 	var shadow := preload("res://contact.gd").new()
 	add_child(shadow)
 	shadow.setup(rig)

@@ -8,7 +8,10 @@ var sk: Skeleton3D
 var hand: int
 var last_cut := ""
 
-func setup(skeleton: Skeleton3D, animator: AnimationPlayer):
+var glow:=Color(1,.54,.12)
+
+func setup(skeleton: Skeleton3D, animator: AnimationPlayer, sword:int=-1):
+	if sword>=0: glow=preload("res://gear.gd").TINT[sword]
 	sk = skeleton
 	player = animator
 	hand = sk.find_bone("hand_r")
@@ -59,8 +62,8 @@ func sample():
 			var origin: Vector3 = a.base.lerp(b.base,u)
 			var edge := origin + begin.slerp(end,u)
 			var fade := pow(maxf(0.,1.-(time-lerpf(a.t,b.t,u))/.135),1.6)
-			ribbon.surface_set_color(Color(1,.15,.023,0))
+			ribbon.surface_set_color(Color(glow,0))
 			ribbon.surface_add_vertex(origin)
-			ribbon.surface_set_color(Color(1,.54,.12,.68*fade))
+			ribbon.surface_set_color(Color(glow,.68*fade))
 			ribbon.surface_add_vertex(edge)
 	ribbon.surface_end()

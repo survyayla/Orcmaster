@@ -89,8 +89,8 @@ func _draw():
 	draw_rect(Rect2(24,18,265,61),INK)
 	draw_rect(Rect2(24,18,265,61),Color("946436"),false,1.)
 	caption(Vector2(156,44),game.NAMES[game.wave],20,PALE,true)
-	bar(Vector2(156,62),222,10,float(game.health)/game.MAX_HP,Color("bf3240"))
-	caption(Vector2(156,67),str(game.health)+" / 500",14,PALE)
+	bar(Vector2(156,62),222,10,float(game.health)/game.max_hp,Color("bf3240"))
+	caption(Vector2(156,67),"%d / %d"%[game.health,game.max_hp],14,PALE)
 	for enemy in game.enemies:
 		if enemy.kind==enemy.Kind.FOREMAN and enemy.hp: return
 	var advance:bool=game.cleared

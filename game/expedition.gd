@@ -20,13 +20,13 @@ const BACK=[8.,-12.2,-23.45,-36.8,-49.5,-64.8,-77.5,-92.8]
 const FRONT=[-8.7,-20.65,-33.3,-48.,-61.3,-76.,-89.3,-111.]
 const WIDTH=[8.,4.06,4.06,6.37,6.37,4.94,4.94,8.03]
 const GATE=[0,-1,1,-1,2,-1,3,-1]
-const MAX_HP=500
+var max_hp:=500
 var arena
 var room
 var ui
 var enemies:Array[Enemy]=[]
 var wave:=0
-var health:=MAX_HP
+var health:=max_hp
 var cleared:=false
 var ended:=false
 var spacing:=0.
@@ -55,6 +55,8 @@ func make_seal(shape:int)->MeshInstance3D:
 
 func setup(owner_scene,route):
 	arena=owner_scene
+	max_hp=arena.attributes.hp
+	health=max_hp
 	arena.foes=enemies
 	room=route
 	barrier=make_seal(2)
@@ -107,7 +109,7 @@ func attempt_again():
 		total=0
 		for i in wave:
 			total+=WAVES[i].size()
-	health=MAX_HP
+	health=max_hp
 	trauma=0.
 	invincibility=0.
 	ended=false
@@ -197,6 +199,7 @@ func cut(index:int):
 		if index<2 and delta.normalized().dot(arena.hero.basis.z)<-.14: continue
 		var hit:int=[35,40,65][index]
 		if foe.state==Enemy.State.RECOVER and foe.timer>.9: hit=roundi(hit*1.5)
+		hit=arena.scaled_damage(hit)
 		foe.hurt(hit,delta)
 		if foe.hp==0: total+=1
 		burst(foe.position+Vector3.UP*foe.size_factor,false)
@@ -266,7 +269,7 @@ func tick(dt:float):
 		else:
 			if GATE[wave]>=0:
 				room.unlocked=GATE[wave]+1
-			health=MAX_HP if GATE[wave]>=0 else mini(MAX_HP,health+85)
+			health=max_hp if GATE[wave]>=0 else mini(max_hp,health+85)
 			barrier.visible=false
 			path.visible=true
 	if cleared and not ended:

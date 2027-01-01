@@ -8,6 +8,7 @@ var visited:=0
 var delta=1./60.
 var damage=0
 func _init():
+	preload("res://gear.gd").profile_path=""
 	run.call_deferred()
 
 func run():

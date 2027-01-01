@@ -3,6 +3,7 @@ render_mode cull_disabled;
 uniform sampler2D damask : source_color, repeat_enable, filter_linear_mipmap_anisotropic, hint_default_white;
 uniform sampler2D threads : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform bool embroidered = false;
+uniform int livery=-1;
 uniform vec3 pin;
 uniform vec3 across;
 uniform vec3 back;
@@ -72,7 +73,10 @@ void fragment(){
 		NORMAL_MAP=texture(threads,st).rgb;
 		NORMAL_MAP_DEPTH=.76;
 	}
-	ALBEDO=mix(wine,vec3(.89,.59,.24),gold);
+	if(livery==1) wine=vec3(.015,.32,.68)*wine.r*1.9;
+	if(livery==2) wine=vec3(.58,.087,.8)*wine.r*1.55;
+	if(livery==0) wine*=vec3(1.35,.8,.45);
+	ALBEDO=mix(wine,livery==1?vec3(.6,.87,1.):vec3(.89,.59,.24),gold);
 	METALLIC=.42*gold;
 	ROUGHNESS=.81-.4*gold;
 	EMISSION=ALBEDO*(.12+.12*gold);

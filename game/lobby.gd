@@ -42,6 +42,7 @@ var champion:=preload("res://camp_hero.gd").new()
 var drag_distance:=0.
 var original_angle:=0.
 var turned:=false
+var armory:RefCounted
 
 func _ready():
 	add_child(champion)
@@ -65,7 +66,7 @@ func apply_settings():
 
 func _process(dt):
 	clock += dt
-	var live:bool=(pages.is_empty() or pages.back()=="Menü") and is_visible_in_tree()
+	var live:bool=(pages.is_empty() or pages.back()=="Menü" or armory!=null) and is_visible_in_tree()
 	champion.render_target_update_mode=SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
 	champion.process_mode=Node.PROCESS_MODE_INHERIT if live else Node.PROCESS_MODE_DISABLED
 	message_time = maxf(0,message_time-dt)
@@ -89,6 +90,11 @@ func _unhandled_key_input(e):
 		act("Sefer")
 
 func back():
+	if armory:
+		if armory.draft!=champion.gear.worn: champion.dress(champion.gear.worn)
+		champion.fitting=false
+		champion.facing=armory.entry_angle
+		armory=null
 	if preview:
 		preview.queue_free()
 		preview = null
@@ -134,8 +140,17 @@ func _gui_input(event):
 func act(key: String):
 	message_time = 0
 	hover = ""
+	if armory and key!="Geri":
+		armory.act(key)
+		queue_redraw()
+		return
 	match key:
 		"Geri": back()
+		"Envanter","Ekipman":
+			armory=preload("res://armory.gd").new(self,key=="Ekipman")
+			champion.fitting=true
+			champion.facing=champion.REST
+			pages.append(key)
 		"Başlat":
 			get_tree().auto_accept_quit = true
 			var bridge:bool = not pages.is_empty() and pages.back()=="Kül Köprüsü"
@@ -165,6 +180,7 @@ func act(key: String):
 			if not turned: act("Warrior")
 		"Warrior","Karakter":
 			preview = preload("res://fitting_room.gd").new()
+			preview.gear=champion.gear
 			add_child(preview)
 			pages.append("Warrior")
 		"Odak":
@@ -175,7 +191,7 @@ func act(key: String):
 			pages.append(key)
 		_:
 			message = key+"   ·   Yakında"
-			if key in ["Ekipman","Yetenekler","Demirci"] and not suggested_stage():
+			if key in ["Yetenekler","Demirci"] and not suggested_stage():
 				message = key+"   ·   Kırık Kapı sonrası planlanıyor"
 			if key.begins_with("1-"):
 				message = CHAPTERS[int(key.substr(2))-1]+"   ·   Yakında"
@@ -246,6 +262,9 @@ func _draw():
 	var art_size := Vector2(CAMP.get_size())*maxf(w/CAMP.get_width(),h/CAMP.get_height())
 	var offset := Vector2((w-art_size.x)*0.5,(h-art_size.y)*.23)
 	draw_texture_rect(CAMP,Rect2(offset,art_size),false)
+	if armory:
+		armory.draw()
+		return
 	var fire:=offset+art_size*Vector2(.804,.744)
 	if prefs.get_value("game","embers",true):
 		embers(fire)
@@ -311,7 +330,7 @@ func draw_header():
 	diamond(Vector2(133,62),3)
 	diamond(Vector2(318,62),3)
 	icon("crossed-swords",Vector2(145,82),20,GOLD)
-	text_line("800 CP",Vector2(163,89),18,GOLD)
+	text_line("%d CP"%champion.gear.current().cp,Vector2(163,89),18,GOLD)
 	region("Warrior",Rect2(12,8,322,110))
 	var start:=w-671
 	frame(Rect2(start,20,408,43),Color("080f1adb"),Color("917042"),10)
@@ -440,7 +459,7 @@ func draw_hall(center:Vector2):
 	draw_texture_rect(bottom,Rect2(0,h-200,w,200),false,DARK)
 	draw_texture_rect(shade,Rect2(w*.27,0,-w*.73,h),false,Color("050a15ed"))
 	text_line("Köz Muhafızı",Vector2(center.x,h-81),31,IVORY,true,true)
-	text_line("Seviye 1     •     800 CP",Vector2(center.x,h-45),17,GOLD,false,true)
+	text_line("Seviye 1     •     %d CP"%champion.gear.current().cp,Vector2(center.x,h-45),17,GOLD,false,true)
 	frame(Rect2(26,25,110,48),INK,GOLD)
 	text_line("‹  Geri",Vector2(81,56),20,IVORY,false,true)
 	region("Geri",Rect2(26,25,110,48))
@@ -467,10 +486,10 @@ func draw_hall(center:Vector2):
 		var key:String=MENU[i]
 		var p:=a+Vector2(31+(i%3)*228,239+int(i/3.)*69)
 		var box:=Rect2(p,Vector2(214,55))
-		var active:=key=="Ayarlar"
+		var active:=key in ["Ayarlar","Ekipman","Envanter"]
 		frame(box,Color("263b50" if active else "111c2bee"),GOLD if active else Color("534c43"),6)
 		text_line(key,p+Vector2(15,34),17,IVORY if active else DIM)
-		icon("big-gear" if active else "padlock",p+Vector2(190,27),21 if active else 15,GOLD if active else Color("b5a17c"))
+		icon({"Ayarlar":"big-gear","Ekipman":"crossed-swords","Envanter":"open-treasure-chest"}.get(key,"padlock"),p+Vector2(190,27),21 if active else 15,GOLD if active else Color("b5a17c"))
 		region(key,box)
 
 func draw_dialog(page: String):
@@ -513,9 +532,9 @@ func draw_warrior(a:Vector2):
 	draw_line(a+Vector2(394,119),a+Vector2(394,464),Color("534637"))
 	var x := a.x+427
 	text_line("Köz Muhafızı",Vector2(x,a.y+140),27,GOLD,true)
-	text_line("Seviye 1    ·    800 CP",Vector2(x,a.y+174),19,IVORY)
+	text_line("Seviye 1    ·    %d CP"%champion.gear.current().cp,Vector2(x,a.y+174),19,IVORY)
 	var labels := ["Saldırı","Azami can","Kılıç ve zırh","Aktif yetenek"]
-	var values := ["30","500","N +0","Yarma"]
+	var values := [str(champion.gear.current().attack),str(champion.gear.current().hp),"N +0","Yarma"]
 	for i in labels.size():
 		var y := a.y+225+44*i
 		draw_line(Vector2(x,y-30),Vector2(x+333,y-30),Color("354150"))

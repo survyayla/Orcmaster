@@ -11,6 +11,7 @@ const LEATHER = "47262a"
 const CLOTH = "7c1328"
 const FOLD = "400f22"
 const FIRE = "ff8a27"
+var palette:Dictionary={}
 var sk: Skeleton3D
 var bone: int
 var st := SurfaceTool.new()
@@ -25,7 +26,7 @@ func tri(a: Vector3, b: Vector3, c: Vector3, color: String):
 	if normal.length_squared()<0.1:
 		return
 	var metal := color in [STEEL, EDGE, STEEL_DARK, GOLD, BRASS, SILVER]
-	st.set_color(Color(color))
+	st.set_color(Color(palette.get(color,color)))
 	st.set_uv(Vector2(0.64 if metal else 0.04, 0.26 if metal else 0.8))
 	st.set_uv2(Vector2(1 if color==FIRE else 0, 1 if color in [CLOTH,FOLD] else 0))
 	st.set_normal(frame.basis*normal)
@@ -86,8 +87,10 @@ func forge():
 	torso()
 	helm()
 	for side in [-1, 1]:
+		shoulder(side, "_l" if side>0 else "_r")
 		arm(side, "_l" if side>0 else "_r")
 		leg(side, "_l" if side>0 else "_r")
+		boot(side, "_l" if side>0 else "_r")
 	blade()
 
 func torso():
@@ -216,7 +219,7 @@ func helm():
 	leaf(Vector3(0,-.02,.102),Vector3(0,.028,.099),.015,.009,Vector3.BACK,GOLD,BRASS)
 	leaf(Vector3(0,-.012,.110),Vector3(0,.013,.109),.007,.004,Vector3.BACK,CLOTH,FIRE)
 
-func arm(s:int, suffix:String):
+func shoulder(s:int, suffix:String):
 	bind("upperarm"+suffix)
 	var rot = Basis(Vector3.FORWARD, s*PI/2)
 	at(Vector3(s*.184, 1.425, -.055), rot)
@@ -244,6 +247,9 @@ func arm(s:int, suffix:String):
 		frame = frame*Transform3D(Basis(Vector3.RIGHT,PI if z<0 else 0.),Vector3(0,.03,.151*z))
 		jewel(.042)
 		frame = save
+
+func arm(s:int, suffix:String):
+	var rot:=Basis(Vector3.FORWARD,s*PI/2)
 	bind("lowerarm"+suffix)
 	at(Vector3(s*.466, 1.425, -.067), rot)
 	shell([
@@ -297,6 +303,8 @@ func leg(s:int, suffix:String):
 		[.962, .081, .167]
 	], [GOLD, FOLD, CLOTH], 8, .83, -.26*s)
 	shell([[.609, .081, .146, 0, .103], [.625, .083, .148, 0, .103], [.933, .11, .158]], [BRASS, FOLD], 8, 1.16, PI)
+
+func boot(s:int,suffix:String):
 	bind("calf"+suffix)
 	at(Vector3(.082*s, 0, -.038))
 	shell([

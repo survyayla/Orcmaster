@@ -5,6 +5,7 @@ var facing:=REST
 var badge:=SubViewport.new()
 var fire:=OmniLight3D.new()
 var elapsed:=0.
+var fitting:=false
 var frames:=0
 
 func _ready():
@@ -46,6 +47,11 @@ func _ready():
 	portrait.current=true
 
 func position_camera():
+	if fitting:
+		var mid:=Vector3(0,.967,0)
+		camera.position=mid+Vector3(sin(angle)*4.94,.04,cos(angle)*4.94)
+		camera.look_at(mid)
+		return
 	var target:=Vector3(0,1.026,0)
 	camera.position=target+Vector3(sin(angle)*3.5,-.16,cos(angle)*3.5)
 	camera.look_at(target)
@@ -57,3 +63,11 @@ func _process(dt):
 	fire.light_energy=.64+.073*sin(elapsed*4.6)+.054*cos(elapsed*9.)
 	angle=lerp_angle(angle,facing,1.-exp(-dt*16.))
 	super._process(dt)
+
+func dress(slots:Array):
+	preload("res://equipment_mesh.gd").new(slots).refit(rig)
+	for part in model.get_children():
+		if part.get_script()==preload("res://mantle.gd"):
+			part.silk.set_shader_parameter("livery",slots[1])
+	frames=0
+	badge.render_target_update_mode=SubViewport.UPDATE_ALWAYS

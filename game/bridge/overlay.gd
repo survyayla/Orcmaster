@@ -265,7 +265,7 @@ func skill(i:int):
 			diamond(c+Vector2(s*r,0),4.,GOLD)
 			diamond(c+Vector2(s*r,0),2.,tint)
 	else:
-		draw_arc(c,r-5.,-PI*.5,TAU*clampf(1.-wait/game.RECOVERY[i],0.,1.)-PI*.5,56,GOLD,3.,true)
+		draw_arc(c,r-5.,-PI*.5,TAU*clampf(1.-wait/game.recovery[i],0.,1.)-PI*.5,56,GOLD,3.,true)
 		label("%.1f"%wait,c,20)
 	label(game.SKILLS[i],c+Vector2(0,24),13,IVORY if ready else EDGE)
 	diamond(c+Vector2(0,-43),13.,EDGE)

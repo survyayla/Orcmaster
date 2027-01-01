@@ -1,5 +1,6 @@
 extends SubViewport
 ## Shared setup for the in-camp character and the profile close-up.
+var gear:=preload("res://gear.gd").new()
 var model := preload("res://art/Male.glb").instantiate()
 var rig:Skeleton3D
 var camera := Camera3D.new()
@@ -16,7 +17,7 @@ func _ready():
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	add_child(model)
 	model.rotation.y = PI
-	rig=preload("res://warrior.gd").equip(model,player)
+	rig=preload("res://warrior.gd").equip(model,player,gear.worn)
 	player.advance(0)
 	var ambience := WorldEnvironment.new()
 	var env := Environment.new()

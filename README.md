@@ -2,6 +2,26 @@
 
 [Önceki tasarım belgesi v0.15](docs/Orcmaster-GDD-v0.15.md) · [Bölüm sahnesi](game/arena.tscn) · [Sekiz dalganın videosu · 2×](docs/video/Sefer.mp4)
 
+## Envanter ve ekipman
+
+![Ayaz Kanadı setinin oyun içi önizlemesi](docs/screenshots/inventory.png)
+
+[Kılıç karşılaştırması](docs/screenshots/equipment.png) · [Envanter videosu](docs/video/Envanter.mp4) · [Üç setle kılıç kombosu](docs/video/Setler.mp4)
+
+**Kamp → Menü → Envanter** altında üç setin 18 parçası ilk deneme için hazır. Bir parçaya dokunarak savaşçının üzerinde dene. **Seti dene** ile altı parçayı birlikte görebilirsin. Karakteri yatay sürükleyerek çevir. Yeşil işaretler kayıtlı parçaları gösterir.
+
+**Ekipman** sekmesinde kafalık, göğüslük, kolluk, pantolon, ayaklık veya kılıç yuvasına dokun. Üç seçeneği karşılaştırıp **Kuşan** ile kaydet. Parçaları farklı setlerden seçmek için her değişikliği ayrı ayrı onayla. **Vazgeç** veya **Geri** son önizlemeyi iptal eder. Bir parçayı çıkardığında o yuvanın başlangıç modeli geri gelir.
+
+| Tam set | Saldırı | Can | CP | 2 parça | 4 parça | 6 parça |
+|---|---:|---:|---:|---|---|---|
+| Kül Muhafızı | 37 | 575 | 960 | Can +%5 | Saldırı +%5 | Yarma 5 sn |
+| Ayaz Kanadı | 33 | 653 | 998 | Can +%8 | Can +%6 | Geniş Kesik 6 sn |
+| Gece Hükümdarı | 43 | 525 | 970 | Saldırı +%6 | Saldırı +%7 | Delici Hamle 10 sn |
+
+Her setin eşikleri birikir. Örneğin dört Kül ve iki Ayaz parçası, eşiklerden toplam +%13 can ve +%5 saldırı verir. Başlangıç değerleri 30 saldırı, 500 can ve 800 CP’dir. Kuşanılan parçalar `user://equipment.cfg` dosyasına kaydedilir. İki bölümde de normal vuruş ve hasar veren yetenekler saldırı değeriyle ölçeklenir. CP yalnızca karşılaştırma içindir.
+
+Bu sürümde bölüm ganimetleri ayrı sayaçlarda birikir. Set parçaları düşürme, geliştirme ve birleştirme işlemleri henüz yok. İkonları modellerden yeniden üretmek için grafik ekranında `game` dizininden `godot -s bake_gear.gd` çalıştırıp projeyi yeniden içe aktar.
+
 ## Köz Muhafızı’nın kampı
 
 ![Kamp ve Köz Muhafızı](docs/screenshots/camp.png)
@@ -25,7 +45,7 @@ Bu sürümde v0.15 taslağındaki yetenek açma sırası ve ilk bölüm ödülle
 | 1-1 Kırık Kapı | 40 altın, 2 demir | 20 altın, 1 demir | N +0 kılıç |
 | 1-2 Kül Köprüsü | 60 altın, 3 demir | 20 altın, 1 demir | N +0 göğüs zırhı |
 
-`user://bridge.cfg` eski Kül Köprüsü kayıtlarını korur. Bölümlerin zafer ve yıldızları ayrı, kaynak ve eşya bakiyeleri ortaktır. Ekipman kuşanma ve bilet harcama henüz açık değildir.
+`user://bridge.cfg` eski Kül Köprüsü kayıtlarını korur. Bölümlerin zafer ve yıldızları ayrı, kaynak ve eşya bakiyeleri ortaktır. Bilet harcama henüz açık değildir.
 
 ## Sefer 1-2 · Kül Köprüsü
 
@@ -148,6 +168,7 @@ cd game
 godot --headless --editor --import
 godot --headless -s test_arena.gd
 godot --headless -s test_lobby.gd
+godot --headless -s test_gear.gd
 godot --headless -s test_motion.gd
 godot --headless -s test_expedition.gd
 godot --headless -s test_campaign.gd

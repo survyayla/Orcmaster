@@ -1,6 +1,7 @@
 extends SceneTree
 
 func _init():
+	preload("res://gear.gd").profile_path=""
 	run.call_deferred()
 
 func click(lobby, key):

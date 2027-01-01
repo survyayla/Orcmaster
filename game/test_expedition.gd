@@ -2,6 +2,7 @@ extends SceneTree
 const Driver=preload("res://route_driver.gd")
 
 func _init():
+	preload("res://gear.gd").profile_path=""
 	test.call_deferred()
 
 func wait_for_defeat(scene):

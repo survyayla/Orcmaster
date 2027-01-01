@@ -3,7 +3,7 @@ extends "res://arena.gd"
 const Progress = preload("res://bridge/progress.gd")
 const Overlay = preload("res://bridge/overlay.gd")
 const SKILLS := ["Yarma","Geniş Kesik","Delici Hamle","Son Kesik"]
-const RECOVERY := [6.,8.,12.,8.]
+var recovery:Array
 const DAMAGE := [30,33,45]
 const STRIKE_AT := [.38,.39,.40]
 const CAST_TIME := [.50,.65,.58,.55]
@@ -33,6 +33,9 @@ var routed_touches:={}
 
 func _ready():
 	super._ready()
+	recovery=attributes.recovery
+	max_hp=attributes.hp
+	hp=max_hp
 	if not expedition and not is_bridge(): return
 	player.add_animation_library("bridge",preload("res://bridge/abilities.res"))
 	status.hide()
@@ -196,7 +199,7 @@ func cast(index:int):
 	duration=CAST_TIME[index]
 	busy=duration
 	skill_hits.clear()
-	if index!=3: skill_wait[index]=RECOVERY[index]
+	if index!=3: skill_wait[index]=recovery[index]
 	player.play("bridge/Sword_Dash" if TRAVEL[index]>0 else "bridge/Sword_Attack",.052)
 	if effects_enabled:
 		skill_fx=preload("res://bridge/ability_fx.gd").new()
@@ -210,7 +213,7 @@ func sweep(reach:float,cosine:float,damage:int):
 		var diff:Vector3=enemy.position-body.position
 		if diff.length()>reach or hero.basis.z.dot(diff.normalized())<cosine: continue
 		if enemy.hp>0 and clear_path(body.position,enemy.position):
-			deal(enemy,damage)
+			deal(enemy,scaled_damage(damage))
 			if action>=4: skill_hits.append(enemy)
 
 func advance_action(dt:float):
@@ -235,7 +238,7 @@ func advance_action(dt:float):
 				nearest=Geometry3D.get_closest_point_to_segment(enemy.position,start,body.position)
 			if enemy.position.distance_to(nearest)<=.63+hit_radius(enemy) and clear_path(nearest,enemy.position):
 				skill_hits.append(enemy)
-				deal(enemy,48 if slot==0 else 42,1.5 if slot==2 else 0.)
+				deal(enemy,scaled_damage(48 if slot==0 else 42),1.5 if slot==2 else 0.)
 		if travel_step>0 and int(f*14.)!=int(next*14.):
 			burst(start+Vector3.UP*.28,Color("8fefff"),.48)
 	elif f<.43 and next>=.43:
@@ -244,7 +247,7 @@ func advance_action(dt:float):
 			burst(body.position+hero.basis.z*1.8,Color("ffc961"),1.)
 		elif is_instance_valid(kill_target) and kill_target.hp>0 and kill_target.position.distance_to(body.position)<=2. and clear_path(body.position,kill_target.position):
 			deal(kill_target,kill_target.hp)
-			skill_wait[3]=RECOVERY[3]
+			skill_wait[3]=recovery[3]
 	if skill_hits.size()>=2 and not multi:
 		multi=true
 		overlay.notice("İki hedef, tek hamle!",1.6)

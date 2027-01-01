@@ -32,5 +32,5 @@ void fragment(){
 	METALLIC=UV.x;
 	ROUGHNESS=UV.y+.13*grain;
 	EMISSION=plate*tint*(blue+warm)*light*.76+rim*edge*(.26+.53*plate)+
-		UV2.x*vec3(1.6,.36,.023)+weave*(base*.24+vec3(.19,.032,.004)*rim);
+		UV2.x*base*vec3(1.55,1.28,1.55)+weave*(base*.24+vec3(.19,.032,.004)*rim);
 }

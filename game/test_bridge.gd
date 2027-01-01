@@ -5,6 +5,7 @@ const Foe=preload("res://bridge/foe.gd")
 const Deck=preload("res://bridge/deck.gd")
 
 func _init():
+	preload("res://gear.gd").profile_path=""
 	run.call_deferred()
 
 func run():
