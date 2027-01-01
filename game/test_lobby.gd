@@ -20,6 +20,8 @@ func run():
 	await scene_changed
 	await process_frame
 	var lobby = current_scene
+	var file:="user://lobby_%d.cfg"%Time.get_ticks_usec()
+	lobby.bridge_save=lobby.Progress.new(file)
 	await click(lobby,"Menü")
 	assert(lobby.pages.back()=="Menü")
 	await click(lobby,"Demirci")
@@ -49,17 +51,47 @@ func run():
 		assert(lobby.preview==null)
 	await click(lobby,"PvE")
 	await click(lobby,"Macera")
-	await click(lobby,"1-2")
+	await click(lobby,"1-3")
 	assert(lobby.message_time>0 and lobby.pages.back()=="Macera")
+	await click(lobby,"1-2")
+	assert(lobby.pages.back()=="Kül Köprüsü")
+	await click(lobby,"Geri")
 	await click(lobby,"1-1")
 	assert(lobby.pages.back()=="Kırık Kapı")
 	for i in 3:
 		await click(lobby,"Geri")
+	await click(lobby,"Sefer")
+	await click(lobby,"Harita")
+	assert(lobby.pages==["Macera"])
+	await click(lobby,"1-2")
+	await click(lobby,"1-1")
+	assert(lobby.pages.size()==2)
+	await click(lobby,"Geri")
+	await click(lobby,"Geri")
 	await click(lobby,"Sefer")
 	await click(lobby,"Başlat")
 	assert(current_scene.name=="KirikKapi")
 	current_scene.return_button.pressed.emit()
 	await scene_changed
 	assert(current_scene.name=="Kamp")
-	print("PASS preview zoom and orbit, menu, locked items, modes, map, arena and back")
+	lobby=current_scene
+	lobby.bridge_save=lobby.Progress.new(file)
+	lobby.bridge_save.award(true,true,.6,lobby.Progress.GATE)
+	await process_frame
+	await click(lobby,"Sefer")
+	assert(lobby.pages.back()=="Kül Köprüsü")
+	await click(lobby,"1-1")
+	await click(lobby,"1-2")
+	await click(lobby,"Başlat")
+	assert(current_scene.name=="KulKoprusu" and current_scene.foes.size()==2)
+	current_scene.finish(false)
+	current_scene.finish_time=1.
+	assert(current_scene.overlay.tap(current_scene.overlay.size*.5+Vector2(-131,173)))
+	await scene_changed
+	assert(current_scene.name=="KulKoprusu" and current_scene.wave==0 and current_scene.hp==500)
+	current_scene.return_button.pressed.emit()
+	await scene_changed
+	assert(current_scene.name=="Kamp")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	print("PASS preview, modes, map, 1-1, 1-2, defeat, retry and return")
 	quit()

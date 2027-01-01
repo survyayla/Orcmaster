@@ -1,5 +1,8 @@
 shader_type spatial;
 render_mode cull_disabled;
+uniform sampler2D damask : source_color, repeat_enable, filter_linear_mipmap_anisotropic, hint_default_white;
+uniform sampler2D threads : hint_normal, repeat_enable, filter_linear_mipmap;
+uniform bool embroidered = false;
 uniform vec3 pin;
 uniform vec3 across;
 uniform vec3 back;
@@ -60,6 +63,15 @@ void fragment(){
 	float gold=clamp(trim,0.,1.);
 	float pulse=.96+.035*cos(UV.x*42.+t*3.);
 	vec3 wine=mix(vec3(.22,.013,.044),vec3(.55,.042,.089),smoothstep(.05,.97,t))*pulse;
+	NORMAL_MAP=vec3(.5,.5,1.);
+	if(embroidered){
+		vec2 st=UV*vec2(.96,1.27);
+		vec3 thread=texture(damask,st).rgb;
+		wine=mix(wine,thread*vec3(1.32,.48,.88),.57);
+		wine*=.76+smoothstep(.13,.77,t)*.42;
+		NORMAL_MAP=texture(threads,st).rgb;
+		NORMAL_MAP_DEPTH=.76;
+	}
 	ALBEDO=mix(wine,vec3(.89,.59,.24),gold);
 	METALLIC=.42*gold;
 	ROUGHNESS=.81-.4*gold;

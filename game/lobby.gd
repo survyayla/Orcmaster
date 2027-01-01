@@ -18,6 +18,9 @@ const MODES = {
 	"Co-op": ["İkili Zindan","Boss Raid","Lonca Baskını","Ortak Görevler"]
 }
 
+const Progress=preload("res://bridge/progress.gd")
+const STAGES=[Progress.GATE,Progress.BRIDGE]
+var bridge_save:=Progress.new()
 var icons := {}
 var areas := {}
 var pages: Array[String] = []
@@ -61,7 +64,7 @@ func _process(dt):
 	if message_time==0 and message!="":
 		message=""
 		queue_redraw()
-	if pages.is_empty() or message_time>0 or preview:
+	if pages.is_empty() or message_time>0 or preview or pages.back()=="Macera":
 		queue_redraw()
 
 func _notification(what):
@@ -119,7 +122,17 @@ func act(key: String):
 		"Geri": back()
 		"Başlat":
 			get_tree().auto_accept_quit = true
-			get_tree().change_scene_to_file("res://arena.tscn")
+			var bridge:bool = not pages.is_empty() and pages.back()=="Kül Köprüsü"
+			get_tree().change_scene_to_file("res://bridge/bridge.tscn" if bridge else "res://arena.tscn")
+		"1-1","1-2":
+			if not pages.is_empty() and pages.back() in CHAPTERS: pages.pop_back()
+			pages.append(CHAPTERS[int(key=="1-2")])
+		"Harita":
+			pages.pop_back()
+			if pages.is_empty() or pages.back()!="Macera": pages.append("Macera")
+		"Zırh","Kılıç":
+			message="N +0 "+key+"   ·   %20"
+			message_time=2.3
 		"Ses","FPS","Köz":
 			if key=="FPS":
 				prefs.set_value("game","fps",60 if Engine.max_fps==30 else 30)
@@ -128,9 +141,8 @@ func act(key: String):
 				prefs.set_value("game",field,not prefs.get_value("game",field,true))
 			prefs.save("user://hud.cfg")
 			apply_settings()
-		"Sefer","Hedefler","1-1":
-			if pages.is_empty() or pages.back()!="Kırık Kapı":
-				pages.append("Kırık Kapı")
+		"Sefer","Hedefler":
+			pages.append(CHAPTERS[suggested_stage()])
 		"Warrior":
 			preview = preload("res://fitting_room.gd").new()
 			add_child(preview)
@@ -143,10 +155,15 @@ func act(key: String):
 			pages.append(key)
 		_:
 			message = key+"   ·   Yakında"
-			if key in ["Ekipman","Yetenekler","Demirci"]:
-				message = key+"   ·   Kırık Kapı zaferiyle açılacak"
+			if key in ["Ekipman","Yetenekler","Demirci"] and not suggested_stage():
+				message = key+"   ·   Kırık Kapı sonrası planlanıyor"
 			if key.begins_with("1-"):
-				message = key+"   ·   Önceki bölümü tamamla"
+				message = CHAPTERS[int(key.substr(2))-1]+"   ·   Yakında"
+			if key.begins_with("Sandık "):
+				var target:=int(key.substr(7))
+				message="%d yıldız gerekli"%target
+				if target==5 and bridge_save.stars()+bridge_save.stars(Progress.GATE)>=5:
+					message="Ödül alındı" if bridge_save.value("chest5") else ("+40 altın    +2 demir" if bridge_save.claim_chest() else "Ödül kaydedilemedi")
 			if key in ["Altın","Demir"]:
 				message = key+"   ·   Bölüm zaferlerinden kazanılır"
 			message_time = 2.3
@@ -203,6 +220,9 @@ func _draw():
 	h = size.y/ui_scale
 	draw_set_transform(Vector2.ZERO,0,Vector2.ONE*ui_scale)
 	areas.clear()
+	if not pages.is_empty() and (pages.back()=="Macera" or pages.back() in CHAPTERS):
+		draw_campaign(pages.back())
+		return
 	var art_size := Vector2(CAMP.get_size())*maxf(w/CAMP.get_width(),h/CAMP.get_height())
 	var offset := Vector2((w-art_size.x)*0.5,(h-art_size.y)*0.12)
 	draw_texture_rect(CAMP,Rect2(offset,art_size),false)
@@ -253,7 +273,7 @@ func draw_header():
 		frame(Rect2(x,25,106,34),Color("070e17de"),Color("866f4c"),6)
 		var tint: Color = [Color("ffd059"),Color("cee3ef"),Color("78ddff"),Color("ffc86d")][i]
 		icon(["coins","metal-bar","cut-diamond","heavy-lightning"][i],Vector2(x+18,42),31,tint)
-		text_line("0" if i<2 else "—",Vector2(x+60,49),19,IVORY,false,true)
+		text_line(str(bridge_save.value(["gold","iron"][i])) if i<2 else "—",Vector2(x+60,49),19,IVORY,false,true)
 		if i>=2: lock(Vector2(x+95,42))
 		region(["Altın","Demir","Elmas","Enerji"][i],Rect2(x-4,14,115,56))
 		var p := Vector2(w-220+i*57,43)
@@ -272,7 +292,7 @@ func draw_quests():
 	diamond(badge,26,Color("691e29"))
 	icon("tattered-banner",badge,33)
 	text_line("ANA GÖREV",base+Vector2(78,34),15,GOLD,true)
-	text_line("1-1   Kırık Kapı",base+Vector2(77,66),23)
+	text_line("1-2   Kül Köprüsü" if suggested_stage() else "1-1   Kırık Kapı",base+Vector2(77,66),20)
 	draw_polyline(PackedVector2Array([base+Vector2(252,37),base+Vector2(260,45),base+Vector2(252,53)]),GOLD,2,true)
 	region("Hedefler",Rect2(base,Vector2(280,90)))
 	for i in 2:
@@ -359,18 +379,6 @@ func draw_dialog(page: String):
 			for i in MENU.size():
 				var key: String = MENU[i]
 				tile(key,key,a+Vector2(34+(i%3)*254,103+int(i/3.0)*76),240,key!="Hedefler")
-		"Macera":
-			for i in CHAPTERS.size():
-				var key := "1-"+str(i+1)
-				tile(key,key+"    "+CHAPTERS[i],a+Vector2(38+(i%2)*380,103+int(i/2.0)*76),362,i>0)
-		"Kırık Kapı":
-			row(a,0,"Dökümhane    /    1-1","8 dalga    /    26 düşman")
-			row(a,1,"◇   Kırık Kapı’dan geç","Kül Köprüsü’nü aş")
-			row(a,2,"◇   Ayaz Galerisi’ni temizle","Demir Geçit’i aç")
-			row(a,3,"◇   Son Ocak’a ulaş","Ustabaşı’nı yen")
-			text_line("Kılıç için J, takla için K",a+Vector2(49,407),22,GOLD)
-			text_line("Dalgayı temizle ve altın okları takip et.",a+Vector2(49,441),17,DIM)
-			primary("Başlat",Rect2(a+Vector2(568,382),Vector2(200,78)))
 		"Warrior":
 			draw_warrior(a)
 		"Ayarlar":
@@ -425,3 +433,130 @@ func tile(key: String,title: String,p: Vector2,width: int,locked: bool):
 	else:
 		text_line("›",p+Vector2(width-35,40),30,GOLD)
 	region(key,box)
+
+func suggested_stage()->int:
+	return int(bridge_save.value("wins",Progress.GATE)>0)
+
+func draw_campaign(page:String):
+	var map:=page=="Macera"
+	if map:
+		draw_map()
+	else:
+		draw_stage(CHAPTERS.find(page))
+	var back_rect:=Rect2(25,22,112,49)
+	frame(back_rect,INK,GOLD)
+	text_line("‹  Geri",back_rect.get_center()+Vector2(0,7),21,IVORY,false,true)
+	region("Geri",back_rect)
+	if message_time>0:
+		frame(Rect2(w/2-248,h-149,496,46),INK,GOLD)
+		text_line(message,Vector2(w/2,h-119),18,IVORY,false,true)
+
+func draw_map():
+	draw_texture_rect(preload("res://ui/world.png"),Rect2(0,0,w,h),false)
+	draw_texture_rect(vertical,Rect2(0,0,w,165),false,Color("030918fc"))
+	draw_texture_rect(bottom,Rect2(0,h-151,w,151),false,DARK)
+	text_line("Dökümhane",Vector2(w*.5,56),36,IVORY,true,true)
+	for sign_x in [-1,1]:
+		var p:=Vector2(w*.5+sign_x*150,43)
+		diamond(p,5,GOLD)
+		draw_line(p,p+Vector2(76*sign_x,0),EDGE,2,true)
+	# Pins follow the painted gate, bridge, watchtower, foundry and citadel.
+	var route:=[Vector2(.132,.72),Vector2(.286,.436),Vector2(.131,.225),
+		Vector2(.377,.173),Vector2(.53,.369),Vector2(.603,.575),
+		Vector2(.775,.713),Vector2(.895,.53),Vector2(.745,.315),Vector2(.869,.19)]
+	for i in route.size(): route[i]*=Vector2(w,h)
+	for i in range(1,route.size()):
+		var a:Vector2=route[i-1]
+		var b:Vector2=route[i]
+		var path:=Curve2D.new()
+		path.add_point(a,Vector2.ZERO,Vector2(0,(b.y-a.y)*.58))
+		path.add_point(b,Vector2((a.x-b.x)*.45,0))
+		var length:=path.get_baked_length()
+		for j in range(0,int(length),14):
+			var dot:=path.sample_baked(j)
+			draw_circle(dot,4.8,Color("110d13cd"),true,-1,true)
+			draw_circle(dot,3.,GOLD if i==1 else Color("c5b7a6"),true,-1,true)
+	for i in route.size():
+		var p:Vector2=route[i]
+		var key:="1-"+str(i+1)
+		if i<2:
+			if i==suggested_stage():
+				var pulse:=sin(clock*3.)*3.
+				draw_arc(p,48+pulse,0,TAU,72,Color("ffe9a8bd"),2,true)
+				diamond(p-Vector2(0,59+pulse),8,IVORY)
+			seal(p,40,Color("721e20") if i==suggested_stage() else Color("182d49"))
+			icon(["magic-gate","bridge"][i],p,51,IVORY)
+			frame(Rect2(p+Vector2(-96,42),Vector2(192,36)),INK,GOLD)
+			text_line(key+"   "+CHAPTERS[i],p+Vector2(0,67),19,IVORY,false,true)
+			var flags:=bridge_save.value("goals",STAGES[i])
+			for n in 3:
+				icon("beveled-star",p+Vector2(26*(n-1),86),25,GOLD if flags&(1<<n) else Color("798297"))
+			region(key,Rect2(p-Vector2(72,44),Vector2(144,142)))
+		else:
+			var boss:=i==9
+			seal(p,34 if boss else 24,Color("41141f") if boss else INK)
+			icon("crowned-skull" if boss else "padlock",p,44 if boss else 25,GOLD if boss else DIM)
+			if boss: lock(p+Vector2(25,-21))
+			frame(Rect2(p+Vector2(-27,20 if not boss else 30),Vector2(54,24)),INK,EDGE,4)
+			text_line(key,p+Vector2(0,48 if boss else 38),15,DIM,false,true)
+			region(key,Rect2(p-Vector2(36,32),Vector2(72,87)))
+	var count:=bridge_save.stars(Progress.GATE)+bridge_save.stars()
+	var mid:=Vector2(w*.5,h-50)
+	frame(Rect2(mid-Vector2(388,38),Vector2(776,76)),INK,EDGE,13)
+	icon("beveled-star",mid-Vector2(339,0),43,GOLD)
+	text_line("%d / 30"%count,mid+Vector2(-274,8),22,IVORY,false,true)
+	var origin:=mid+Vector2(-209,0)
+	draw_line(origin,origin+Vector2(535,0),EDGE,4.)
+	draw_line(origin,origin+Vector2(535*count/30.,0),IVORY,5.)
+	for target in [5,10,20,30]:
+		var c:=origin+Vector2(535*target/30.,0)
+		seal(c,28)
+		var claimed:bool=target==5 and bridge_save.value("chest5")>0
+		icon("open-treasure-chest" if claimed else "present",c-Vector2(0,6),32,GOLD if count>=target else DIM)
+		text_line(str(target),c+Vector2(0,20),15,GOLD,false,true)
+		region("Sandık "+str(target),Rect2(c-Vector2.ONE*33,Vector2.ONE*66))
+
+func draw_stage(index:int):
+	var stage:String=STAGES[index]
+	var flags:=bridge_save.value("goals",stage)
+	var art:Texture2D=[preload("res://ui/gate.png"),preload("res://ui/bridge.png")][index]
+	var extent:=art.get_size()*maxf(w/art.get_width(),h/art.get_height())
+	draw_texture_rect(art,Rect2((Vector2(w,h)-extent)*Vector2(.72,.18),extent),false)
+	draw_texture_rect(shade,Rect2(0,0,w*.69,h),false,DARK)
+	draw_texture_rect(shade,Rect2(0,0,w*.49,h),false,Color("070c1df3"))
+	draw_texture_rect(vertical,Rect2(0,0,w,126),false,Color("030815bc"))
+	draw_texture_rect(bottom,Rect2(0,h-242,w,242),false,Color("040815f9"))
+	frame(Rect2(155,22,151,49))
+	icon("treasure-map",Vector2(184,46),33,GOLD)
+	text_line("Harita",Vector2(209,54),21)
+	region("Harita",Rect2(155,22,151,49))
+	var y:=h*.5-204
+	text_line("DÖKÜMHANE    /    1-"+str(index+1),Vector2(60,y),18,GOLD,true)
+	text_line(CHAPTERS[index],Vector2(56,y+65),49,IVORY,true)
+	draw_line(Vector2(60,y+85),Vector2(414,y+85),EDGE,1.6)
+	diamond(Vector2(418,y+85),5)
+	for i in 3:
+		var c:=Vector2(108+i*130,y+149)
+		seal(c,35,Color("61331e") if flags&(1<<i) else INK)
+		icon(["tattered-banner","sword-clash","spartan-helmet"][i],c,42)
+		icon("beveled-star",c+Vector2(23,24),30,GOLD if flags&(1<<i) else Color("7c8194"))
+		text_line(["Zafer","Çifte isabet","%50 can"][i],c+Vector2(0,66),18,IVORY,false,true)
+	var amount:=bridge_save.rewards(stage)
+	text_line("İlk zafer" if flags==0 else "Tekrar zaferi",Vector2(59,y+279),22,GOLD,true)
+	for i in 3:
+		var c:=Vector2(108+130*i,y+351)
+		frame(Rect2(c-Vector2(49,52),Vector2(98,104)),Color("121b2df2"),GOLD if i==2 else EDGE)
+		draw_texture_rect(vertical,Rect2(c-Vector2(46,49),Vector2(92,96)),false,Color("784d8b98") if i==2 else Color("53679078"))
+		icon(["coins","metal-bar","spartan-helmet" if index else "crossed-swords"][i],c-Vector2(0,11),53,[GOLD,DIM,IVORY][i])
+		text_line([str(amount.gold),str(amount.iron),"%20"][i],c+Vector2(0,40),19,IVORY,false,true)
+		region(["Altın","Demir","Zırh" if index else "Kılıç"][i],Rect2(c-Vector2(49,52),Vector2(98,104)))
+	for i in 2:
+		var c:=Vector2(154+i*227,h-64)
+		frame(Rect2(c-Vector2(107,32),Vector2(214,64)),Color("6c1823") if i==index else INK,GOLD if i==index else EDGE)
+		icon("bridge" if i else "magic-gate",c-Vector2(78,0),39,GOLD)
+		text_line("1-%d  "%(i+1)+CHAPTERS[i],c+Vector2(21,6),17,IVORY,false,true)
+		region("1-"+str(i+1),Rect2(c-Vector2(107,32),Vector2(214,64)))
+	var boss:=Vector2(w-203,h-163)
+	icon("crowned-skull",boss-Vector2(109,1),41,GOLD)
+	text_line(["Ustabaşı","Köprü Beyi"][index],boss+Vector2(14,8),26,IVORY,true,true)
+	primary("Başlat",Rect2(w-340,h-112,277,79))

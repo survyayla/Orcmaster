@@ -10,6 +10,7 @@ func _initialize():
 
 func start():
 	scene=load("res://arena.tscn").instantiate()
+	scene.progress=scene.Progress.new("user://trial_%d.cfg"%Time.get_ticks_usec())
 	root.add_child(scene)
 	scene.set_physics_process(false)
 	root.msaa_3d=Viewport.MSAA_DISABLED

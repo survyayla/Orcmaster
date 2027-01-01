@@ -98,9 +98,12 @@ func layout():
 	pads[1].position = size - Vector2(190,212)
 	pads[2].position = size - Vector2(345,166)
 
-func build_room():
+func build_scenery():
 	room=preload("res://foundry.gd").new() if expedition else preload("res://citadel.gd").new()
 	add_child(room)
+
+func build_room():
+	build_scenery()
 	sparks.amount = 400
 	sparks.lifetime = 6
 	sparks.preprocess = 6
@@ -301,7 +304,7 @@ func _physics_process(dt):
 		run.tick(dt)
 		sparks.position.z=body.position.z
 	else:
-		body.position=body.position.clamp(Vector3(-8,0,-8),Vector3(8,0,8))
+		body.position=limit_point(body.position)
 	update_camera(dt)
 	if run:
 		room.move_gates(dt,body.position,camera.position)
@@ -343,3 +346,6 @@ func update_camera(dt:=1./60.):
 		camera.position.y+=maxf(0.,minf(desired_distance,5.45)-follow_distance)*.67
 		camera.position+=Vector3(sin(run.time*156.),cos(run.time*127.),0)*run.trauma
 	camera.look_at(target)
+
+func limit_point(point:Vector3, _margin:=.37) -> Vector3:
+	return point.clamp(Vector3(-8,0,-8),Vector3(8,0,8))

@@ -101,6 +101,7 @@ func check_camera(scene):
 
 func test():
 	var scene=load("res://arena.tscn").instantiate()
+	scene.progress=scene.Progress.new("user://trial_%d.cfg"%Time.get_ticks_usec())
 	root.add_child(scene)
 	scene.set_physics_process(false)
 	var game=scene.run
@@ -139,7 +140,10 @@ func test():
 	print("END   hp ",game.health,"  wave ",game.wave+1,"  kills ",game.total,"  z ",scene.body.position.z)
 	assert(game.ended and game.health>0 and game.wave==7 and game.total==26)
 	assert(level.unlocked==4 and crossed==7)
-	game.attempt_again()
+	assert(scene.ended() and not game.ui.retry.visible)
+	scene._physics_process(.5)
+	scene.overlay.tap(scene.overlay.action_rect(0,3).get_center())
+	assert(not scene.ended() and scene.return_button.visible and scene.prize.is_empty())
 	assert(game.wave==0 and level.unlocked==0 and game.total==0)
 	check_touch(scene)
 	for i in 900:
@@ -150,4 +154,5 @@ func test():
 	assert(game.wave==1 and level.unlocked==1 and game.total==2)
 	check_camera(scene)
 	print("PASS eight sequential fights, wall collision, defeat, retry, reinforcements, victory and replay")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(scene.progress.path))
 	quit()

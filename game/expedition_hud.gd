@@ -23,10 +23,10 @@ func setup():
 
 func refresh():
 	size=get_viewport_rect().size
-	retry.visible=game.ended
-	if game.ended:
+	retry.visible=game.ended and game.health==0
+	if retry.visible:
 		retry.position=size*.5+Vector2(-128,50)
-		retry.text="Bölümü tekrarla" if game.health else "Dalgayı tekrarla"
+		retry.text="Dalgayı tekrarla"
 	for pad in game.arena.pads:
 		pad.visible=not game.ended
 	queue_redraw()
@@ -51,6 +51,7 @@ func project(p:Vector3)->Vector2:
 	return game.arena.camera.unproject_position(p)
 
 func _draw():
+	if game.ended and game.health>0: return
 	var mid:=size.x*.5
 	var camera:Camera3D=game.arena.camera
 	if game.invincibility>.12:
@@ -82,9 +83,8 @@ func _draw():
 		if event.damage: caption(c-Vector2(0,30+f*48.),str(event.damage),24,tint)
 	if game.ended:
 		draw_rect(Rect2(Vector2(0,size.y*.5-120),Vector2(size.x,264)),INK)
-		var win:bool=game.health>0
-		caption(size*.5-Vector2(0,36),"Son Ocak düştü" if win else "Yenilgi",39,GOLD,true)
-		caption(size*.5+Vector2(0,14),"%d / 8 dalga    •    %d düşman    •    %d dk %02d sn"%[8 if win else game.wave,game.total,int(game.time/60),int(game.time)%60],22,PALE)
+		caption(size*.5-Vector2(0,36),"Yenilgi",39,GOLD,true)
+		caption(size*.5+Vector2(0,14),"%d / 8 dalga    •    %d düşman    •    %d dk %02d sn"%[game.wave,game.total,int(game.time/60),int(game.time)%60],22,PALE)
 		return
 	draw_rect(Rect2(24,18,265,61),INK)
 	draw_rect(Rect2(24,18,265,61),Color("946436"),false,1.)

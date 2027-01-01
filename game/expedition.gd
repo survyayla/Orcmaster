@@ -15,7 +15,7 @@ const WAVES=[
 	[MAGE,AXE,MAGE,AXE,AXE],
 	[BOSS]
 ]
-const NAMES=["Kırık Kapı","Kül Köprüsü","Taş Nöbetçiler","Ayaz Galerisi","Safir Mührü","Cüruf Yolu","Demir Geçit","Son Ocak"]
+const NAMES=["Kırık Kapı","Taş Kemer","Taş Nöbetçiler","Ayaz Galerisi","Safir Mührü","Cüruf Yolu","Demir Geçit","Son Ocak"]
 const BACK=[8.,-12.2,-23.45,-36.8,-49.5,-64.8,-77.5,-92.8]
 const FRONT=[-8.7,-20.65,-33.3,-48.,-61.3,-76.,-89.3,-111.]
 const WIDTH=[8.,4.06,4.06,6.37,6.37,4.94,4.94,8.03]
@@ -55,6 +55,7 @@ func make_seal(shape:int)->MeshInstance3D:
 
 func setup(owner_scene,route):
 	arena=owner_scene
+	arena.foes=enemies
 	room=route
 	barrier=make_seal(2)
 	barrier.rotation.x=-PI/2
@@ -126,6 +127,7 @@ func attempt_again():
 	arena.stick=Vector2.ZERO
 	arena.fingers.clear()
 	arena.orbit_contacts.clear()
+	arena.reset_skills()
 	arena.player.play("Sword_Idle")
 	start_wave()
 	ui.refresh()

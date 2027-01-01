@@ -3,6 +3,8 @@ extends Node3D
 enum Kind { AXE, MAGE, FOREMAN }
 enum State { CHASE, WINDUP, RUSH, RECOVER, FALL }
 var kind:Kind
+var leader:bool:
+	get: return kind==Kind.FOREMAN
 var state:=State.CHASE
 var hp:int
 var maximum:int
