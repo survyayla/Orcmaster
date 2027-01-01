@@ -34,6 +34,7 @@ var shade := GradientTexture2D.new()
 var vertical := GradientTexture2D.new()
 var bottom := GradientTexture2D.new()
 var prefs := ConfigFile.new()
+var preview: SubViewport
 
 func _ready():
 	sans = get_theme_default_font()
@@ -60,7 +61,7 @@ func _process(dt):
 	if message_time==0 and message!="":
 		message=""
 		queue_redraw()
-	if pages.is_empty() or message_time>0:
+	if pages.is_empty() or message_time>0 or preview:
 		queue_redraw()
 
 func _notification(what):
@@ -77,6 +78,10 @@ func _unhandled_key_input(e):
 		act("Sefer")
 
 func back():
+	if preview:
+		preview.queue_free()
+		preview = null
+	pressed = ""
 	if not pages.is_empty():
 		pages.pop_back()
 	message_time = 0
@@ -91,6 +96,9 @@ func at_point(p: Vector2) -> String:
 
 func _gui_input(event):
 	if event is InputEventMouseMotion:
+		if pressed=="Döndür" and preview:
+			preview.angle -= event.relative.x*.012/ui_scale
+			return
 		hover = at_point(event.position)
 		mouse_default_cursor_shape = CURSOR_ARROW if hover=="" else CURSOR_POINTING_HAND
 		queue_redraw()
@@ -123,7 +131,15 @@ func act(key: String):
 		"Sefer","Hedefler","1-1":
 			if pages.is_empty() or pages.back()!="Kırık Kapı":
 				pages.append("Kırık Kapı")
-		"Menü","PvE","Co-op","PvP","Ayarlar","Macera","Warrior":
+		"Warrior":
+			preview = preload("res://fitting_room.gd").new()
+			add_child(preview)
+			pages.append(key)
+		"Odak":
+			preview.close_up = not preview.close_up
+		"Döndür":
+			pass
+		"Menü","PvE","Co-op","PvP","Ayarlar","Macera":
 			pages.append(key)
 		_:
 			message = key+"   ·   Yakında"
@@ -356,11 +372,7 @@ func draw_dialog(page: String):
 			text_line("Düşmanlar ve ödüller henüz etkin değil.",a+Vector2(49,441),17,DIM)
 			primary("Başlat",Rect2(a+Vector2(568,382),Vector2(200,78)))
 		"Warrior":
-			row(a,0,"Warrior    /    Seviye 1","800 CP")
-			row(a,1,"Saldırı","30")
-			row(a,2,"Azami can","500")
-			row(a,3,"Başlangıç ekipmanı","Kılıç ve göğüs zırhı   ·   N +0")
-			row(a,4,"Aktif yetenek","Yarma")
+			draw_warrior(a)
 		"Ayarlar":
 			tile("Ses","Ana ses     ·     "+("Kapalı" if AudioServer.is_bus_mute(0) else "Açık"),a+Vector2(60,115),700,false)
 			tile("FPS","Kare hızı     ·     %d FPS" % Engine.max_fps,a+Vector2(60,197),700,false)
@@ -371,6 +383,32 @@ func draw_dialog(page: String):
 			for i in items.size():
 				var item: String = items[i]
 				tile(item,item,a+Vector2(55,117+85*i),710,item!="Macera")
+
+func draw_warrior(a:Vector2):
+	var area := Rect2(a+Vector2(25,94),Vector2(358,358))
+	var c := area.get_center()
+	for i in range(24,0,-1):
+		draw_circle(c,i*6.81,Color(.24,.31,.49,.023))
+	draw_arc(c,149,0,TAU,100,Color("574539"),1.0,true)
+	draw_arc(c,153,0,TAU,100,Color("443939"),1.0,true)
+	for i in 24:
+		var axis := Vector2.RIGHT.rotated(TAU*i/24)
+		draw_line(c+axis*149,c+axis*(156 if i%3 else 161),EDGE,1.2)
+	draw_texture_rect(preview.get_texture(),area,false)
+	region("Döndür",area)
+	text_line("Döndürmek için sürükle",a+Vector2(202,475),16,DIM,false,true)
+	draw_line(a+Vector2(394,119),a+Vector2(394,464),Color("534637"))
+	var x := a.x+427
+	text_line("Köz Muhafızı",Vector2(x,a.y+140),27,GOLD,true)
+	text_line("Seviye 1    ·    800 CP",Vector2(x,a.y+174),19,IVORY)
+	var labels := ["Saldırı","Azami can","Kılıç ve zırh","Aktif yetenek"]
+	var values := ["30","500","N +0","Yarma"]
+	for i in labels.size():
+		var y := a.y+225+44*i
+		draw_line(Vector2(x,y-30),Vector2(x+333,y-30),Color("354150"))
+		text_line(labels[i],Vector2(x,y),19,DIM)
+		text_line(values[i],Vector2(x+245,y),19,IVORY)
+	tile("Odak","Tam boy" if preview.close_up else "Yakından incele",Vector2(x,a.y+399),332,false)
 
 func row(a: Vector2,i: int,title: String,value: String):
 	var p := a+Vector2(50,134+60*i)

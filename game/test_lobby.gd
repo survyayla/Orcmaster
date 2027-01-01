@@ -28,7 +28,25 @@ func run():
 	for mode in ["PvP","Co-op","Ayarlar","Warrior"]:
 		await click(lobby,mode)
 		assert(lobby.pages.back()==mode)
+		if mode=="Warrior":
+			assert(is_instance_valid(lobby.preview))
+			await click(lobby,"Odak")
+			assert(lobby.preview.close_up)
+			var start = lobby.preview.angle
+			var drag := InputEventMouseMotion.new()
+			drag.position = lobby.areas["Döndür"].get_center()*lobby.ui_scale
+			drag.relative = Vector2(64.,0)
+			var press := InputEventMouseButton.new()
+			press.button_index = MOUSE_BUTTON_LEFT
+			press.position = drag.position
+			press.pressed = true
+			lobby._gui_input(press)
+			lobby._gui_input(drag)
+			press.pressed = false
+			lobby._gui_input(press)
+			assert(not is_equal_approx(start,lobby.preview.angle))
 		await click(lobby,"Geri")
+		assert(lobby.preview==null)
 	await click(lobby,"PvE")
 	await click(lobby,"Macera")
 	await click(lobby,"1-2")
@@ -43,5 +61,5 @@ func run():
 	current_scene.return_button.pressed.emit()
 	await scene_changed
 	assert(current_scene.name=="Kamp")
-	print("PASS menu, locked items, modes, map, arena and back")
+	print("PASS preview zoom and orbit, menu, locked items, modes, map, arena and back")
 	quit()

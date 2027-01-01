@@ -1,20 +1,28 @@
 shader_type spatial;
 render_mode cull_disabled;
-varying vec3 rest;
+varying vec3 refpos;
 void vertex(){
- rest=VERTEX;
+	refpos=VERTEX;
 }
 void fragment(){
- if (!FRONT_FACING){NORMAL=-NORMAL;}
- float grain=fract(sin(dot(floor(rest*470.0),vec3(17.31,52.63,31.13)))*413.714);
- vec3 base=COLOR.rgb;
- if (!OUTPUT_IS_SRGB){base=pow(base,vec3(2.2));}
- ALBEDO=base*(0.96+0.08*grain);
- METALLIC=UV.x;
- ROUGHNESS=UV.y+0.08*grain;
- float rim=pow(1.0-max(0.0,dot(NORMAL,VIEW)),3.0);
- vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
- float strip=pow(max(0.0,1.0-abs(ray.y-0.42)),9.0);
- vec3 reflection=vec3(.25,.36,.51)*strip+vec3(.57,.32,.14)*pow(max(0.0,ray.x),9.0);
- EMISSION=reflection*UV.x*(base+vec3(.23))+UV2.x*vec3(1.6,0.38,0.035)+rim*vec3(0.075,0.118,0.18)*UV.x;
+	if (!FRONT_FACING){NORMAL=-NORMAL;}
+	vec3 base=COLOR.rgb;
+	if (!OUTPUT_IS_SRGB){base=pow(base,vec3(2.2));}
+	float facing=clamp(dot(NORMAL,VIEW),0.0,1.0);
+	float rim=pow(1.0-facing,3.2);
+	// Two broad softbox reflections with a narrow, warm horizon.
+	vec3 ray=mat3(INV_VIEW_MATRIX)*reflect(-VIEW,NORMAL);
+	float horizon=1.0-smoothstep(.015,.23,abs(ray.y-.12));
+	float high=pow(max(0.0,dot(ray,normalize(vec3(-.7,.5,-.4)))),14.);
+	float strip=pow(1.-abs(ray.y-.54)*.59,11.);
+	vec3 reflection=vec3(.44,.56,.76)*(strip+.65*high)+vec3(.65,.31,.12)*horizon*(.4+.45*ray.x);
+	vec3 warm=base*vec3(1.4,.91,.55);
+	vec3 tint=mix(vec3(.58,.68,.82),warm,step(base.b,base.r));
+	float brushed=.5+.5*sin(refpos.y*911.+sin(refpos.x*46.)*2.);
+	float woven=UV2.y;
+	ALBEDO=base*(.974+.026*brushed);
+	METALLIC=UV.x;
+	ROUGHNESS=UV.y+.065*brushed;
+	EMISSION=UV.x*(reflection*tint+rim*vec3(.14,.2,.3))+
+		UV2.x*vec3(1.5,.37,.04)+woven*(base*.18+vec3(.21,.045,.021)*rim);
 }
