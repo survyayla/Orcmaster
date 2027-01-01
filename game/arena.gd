@@ -18,6 +18,7 @@ var fingers := {}
 var origin := Vector2.ZERO
 var hud := CanvasLayer.new()
 var status := Label.new()
+var return_button := Button.new()
 var pads: Array[Label] = []
 
 func block(parent: Node, pos: Vector3, size: Vector3, tint: String) -> MeshInstance3D:
@@ -53,6 +54,12 @@ func _ready():
 	camera.current = true
 	build_room()
 	add_child(hud)
+	hud.add_child(return_button)
+	return_button.text = "‹  Kampa dön"
+	return_button.add_theme_font_size_override("font_size",20)
+	return_button.add_theme_color_override("font_color",Color("ffe2a7"))
+	return_button.size = Vector2(178,54)
+	return_button.pressed.connect(return_to_camp)
 	hud.add_child(status)
 	status.position = Vector2(28,22)
 	status.add_theme_font_size_override("font_size",24)
@@ -77,6 +84,7 @@ func _ready():
 
 func layout():
 	var size := get_viewport().get_visible_rect().size
+	return_button.position = Vector2(size.x-204,18)
 	pads[0].position = Vector2(70,size.y-215)
 	pads[1].position = size - Vector2(190,212)
 	pads[2].position = size - Vector2(345,166)
@@ -163,7 +171,17 @@ func build_room():
 	sparks.mesh = mote
 	add_child(sparks)
 
+func return_to_camp():
+	get_tree().change_scene_to_file("res://lobby.tscn")
+
+func _notification(what):
+	if what==NOTIFICATION_WM_GO_BACK_REQUEST:
+		return_to_camp()
+
 func _input(e):
+	if e.is_action_pressed("ui_cancel"):
+		return_to_camp()
+		return
 	if e.is_action_pressed("ui_accept") or (e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_J):
 		strike()
 	if e is InputEventKey and e.pressed and not e.echo and e.keycode == KEY_K:
@@ -251,7 +269,7 @@ func _physics_process(dt):
 			player.play(clip,0.18 if clip=="Sword_Idle" else 0.13,0.76 if clip=="Sword_Idle" else 1.08)
 	body.position = body.position.clamp(Vector3(-8,0,-8),Vector3(8,0,8))
 	update_camera()
-	status.text = "ORCMASTER   /   KIRIK KAPI     •     "+player.current_animation
+	status.text = "ORCMASTER   /   KIRIK KAPI"
 	pads[2].text = "%.1f" % cooldown if cooldown>0 else "TAKLA"
 
 func update_camera():
