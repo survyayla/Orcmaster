@@ -15,3 +15,6 @@ window/handheld/orientation=0
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+
+[editor]
+movie_writer/mjpeg_quality=0.96
