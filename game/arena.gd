@@ -1,6 +1,11 @@
 extends Node3D
 
 const COMBO = ["Sword_Regular_A", "Sword_Regular_B", "Sword_Regular_C"]
+var expedition:=true
+var run
+var room
+var lead:=Vector3.ZERO
+var sparks:=CPUParticles3D.new()
 var body := CharacterBody3D.new()
 var hero := preload("res://art/Male.glb").instantiate()
 var player := AnimationPlayer.new()
@@ -75,6 +80,15 @@ func _ready():
 		pads.append(pad)
 	get_viewport().size_changed.connect(layout)
 	layout()
+	if expedition:
+		status.hide()
+		pitch=30.
+		camera.fov=58.
+		desired_distance=7.03
+		follow_distance=desired_distance
+		run=preload("res://expedition.gd").new()
+		add_child(run)
+		run.setup(self,room)
 	update_camera()
 
 func layout():
@@ -85,8 +99,8 @@ func layout():
 	pads[2].position = size - Vector2(345,166)
 
 func build_room():
-	add_child(preload("res://citadel.gd").new())
-	var sparks := CPUParticles3D.new()
+	room=preload("res://foundry.gd").new() if expedition else preload("res://citadel.gd").new()
+	add_child(room)
 	sparks.amount = 400
 	sparks.lifetime = 6
 	sparks.preprocess = 6
@@ -167,7 +181,7 @@ func _input(e):
 				orbit_contacts[e.index] = e.position
 
 func zoom(delta:float):
-	desired_distance = clampf(desired_distance+delta,2.1,6.5)
+	desired_distance = clampf(desired_distance+delta,2.1,7.65 if run else 6.5)
 
 func orbit(delta: Vector2):
 	yaw -= delta.x*0.005
@@ -203,10 +217,11 @@ func normalized_clip(phase: float) -> float:
 	return curve.back().y
 
 func strike():
+	if run and run.ended: return
 	if busy>0:
 		queued = not rolling and chain!=0
 		return
-	face(direction())
+	face(run.aim(direction()) if run else direction())
 	action = chain
 	player.play(COMBO[chain],.081 if chain==0 else .058)
 	duration = DURATIONS[chain]
@@ -215,6 +230,7 @@ func strike():
 	window = .8
 
 func roll():
+	if run and run.ended: return
 	if cooldown>0 or rolling:
 		return
 	if busy>0 and (chain==0 or busy>.125):
@@ -242,6 +258,10 @@ func advance_action(dt:float):
 	busy = maxf(0.,busy-dt)
 	var finish := clampf(1.-busy/duration,0.,1.)
 	body.position += hero.basis.z*(travel(finish)-travel(start))
+	if run and action<3:
+		var impact:float=[.51,.49,.54][action]
+		if start<impact and finish>=impact:
+			run.cut(action)
 	var seconds := (normalized_clip(finish)-normalized_clip(start))*player.current_animation_length
 	player.advance(seconds)
 	if busy==0.:
@@ -266,13 +286,25 @@ func advance_stride(v:Vector3,dt:float):
 	player.advance(dt*(maxf(.36,v.length()*4./6.35) if running else .75))
 
 func _physics_process(dt):
+	if run:
+		if run.ended: return
+		if busy<=0. and (Input.is_key_pressed(KEY_J) or fingers.values().has(1)):
+			strike()
+	var previous:=body.position
 	cooldown = maxf(0,cooldown-dt)
 	if busy>0:
 		advance_action(dt)
 	else:
 		advance_stride(direction(),dt)
-	body.position = body.position.clamp(Vector3(-8,0,-8),Vector3(8,0,8))
+	if run:
+		body.position=run.confine(body.position,previous)
+		run.tick(dt)
+		sparks.position.z=body.position.z
+	else:
+		body.position=body.position.clamp(Vector3(-8,0,-8),Vector3(8,0,8))
 	update_camera(dt)
+	if run:
+		room.move_gates(dt,body.position,camera.position)
 	pads[0].refresh(stick,0.,false)
 	pads[1].refresh(Vector2.ZERO,0.,action in [0,1,2])
 	pads[2].refresh(Vector2.ZERO,cooldown,rolling)
@@ -281,12 +313,33 @@ func update_camera(dt:=1./60.):
 	var height := lerpf(.915,1.,smoothstep(2.1,4.,desired_distance))
 	var target := body.position+Vector3.UP*height
 	var offset := Vector3.BACK.rotated(Vector3.RIGHT,-deg_to_rad(pitch)).rotated(Vector3.UP,yaw)
+	if run:
+		var focus:=Vector3.FORWARD.rotated(Vector3.UP,yaw)*.87
+		var nearest:=4.4
+		for foe in run.enemies:
+			var v:Vector3=foe.position-body.position
+			if foe.hp and v.length()<nearest:
+				nearest=v.length()
+				focus=focus.lerp(v.limit_length(1.35)*.55,1.-smoothstep(2.3,4.4,nearest))
+		lead=lead.lerp(focus,1.-exp(-dt*5.))
+		target+=lead
 	var distance := desired_distance
 	for axis in [0,2]:
 		if abs(offset[axis])>0.001:
-			distance = minf(distance,(9.25-signf(offset[axis])*target[axis])/absf(offset[axis]))
+			var bound:=9.25
+			if run:
+				if axis==2 and offset.z<0: bound=111.74
+				if axis==0:
+					bound=[8.65,4.46,4.46,6.78,6.78,5.33,5.33,8.49][run.wave]
+			distance=minf(distance,(bound-signf(offset[axis])*target[axis])/absf(offset[axis]))
 	# Never pass through a wall; smoothly ease out of the obstruction.
 	follow_distance = move_toward(follow_distance,distance,dt*14.)
-	follow_distance = minf(follow_distance,distance if distance<desired_distance else 6.5)
+	follow_distance = minf(follow_distance,distance if distance<desired_distance else 7.65)
+	if run:
+		# Keep the player in frame even when a wall limits horizontal travel.
+		follow_distance=maxf(follow_distance,.48)
 	camera.position = target+offset*follow_distance
+	if run:
+		camera.position.y+=maxf(0.,minf(desired_distance,5.45)-follow_distance)*.67
+		camera.position+=Vector3(sin(run.time*156.),cos(run.time*127.),0)*run.trauma
 	camera.look_at(target)

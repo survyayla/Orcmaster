@@ -15,6 +15,7 @@ var batch := SurfaceTool.new()
 var rng := RandomNumberGenerator.new()
 var texture: NoiseTexture2D
 var fire_material: ShaderMaterial
+var has_route := false
 
 func _ready():
 	rng.seed=31871
@@ -32,11 +33,17 @@ func _ready():
 	fire_material.set_shader_parameter("smoke",texture)
 	build_floor()
 	atmosphere()
+	build_bays()
+
+func build_bays():
 	batch.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 4:
 		basis_local=Transform3D(Basis(Vector3.UP,i*PI/2),Vector3.ZERO)
 		arcade(i)
 		distant_roofs()
+	finish_mesh()
+
+func finish_mesh() -> MeshInstance3D:
 	batch.index()
 	var shell:=MeshInstance3D.new()
 	shell.mesh=batch.commit()
@@ -45,11 +52,13 @@ func _ready():
 	stone.set_shader_parameter("grain",texture)
 	shell.material_override=stone
 	add_child(shell)
+	batch=SurfaceTool.new()
+	return shell
 
 func build_floor():
 	var ground:=MeshInstance3D.new()
 	var plane:=PlaneMesh.new()
-	plane.size=Vector2(24,24)
+	plane.size=Vector2(21,21) if has_route else Vector2(24,24)
 	ground.mesh=plane
 	var stone:=ShaderMaterial.new()
 	stone.shader=preload("res://floor.gdshader")
@@ -59,6 +68,7 @@ func build_floor():
 
 func atmosphere():
 	var world:=WorldEnvironment.new()
+	world.name="Sky"
 	var env:=Environment.new()
 	var sky:=Sky.new()
 	var paint:=ShaderMaterial.new()
@@ -146,14 +156,18 @@ func ogive(x:float,z:float,base:float,w:float,h:float,r:float,d:float,col:String
 			old=point
 
 func arcade(index:int):
+	var exit_bay := index==0 and has_route
 	for i in 3:
-		box(Vector3(0,.075+.15*i,-10.54-.3*i),Vector3(21,.15,2.7),STEPS)
-		box(Vector3(0,.141+.15*i,-9.19-.3*i),Vector3(21,.021,.044),METAL)
+		for x in ([-6.25,6.25] if exit_bay else [0.]):
+			var width := 8.5 if exit_bay else 21.
+			box(Vector3(x,.075+.15*i,-10.54-.3*i),Vector3(width,.15,2.7),STEPS)
+			box(Vector3(x,.141+.15*i,-9.19-.3*i),Vector3(width,.021,.044),METAL)
 	for j in range(-2,3):
 		var x:=j*4.0
 		var gate:=index%2==0 and j==0
 		if gate:
-			portcullis()
+			if not exit_bay:
+				portcullis()
 		else:
 			box(Vector3(x,.65,-10.64),Vector3(4,.41,.7),WALL)
 			box(Vector3(x,.89,-10.64),Vector3(4,.08,.81),RIM)
@@ -169,6 +183,8 @@ func arcade(index:int):
 			lathe(Vector3(x,0,-10.88),[[.83,.14],[1,.07],[3.05,.07],[3.22,.14]],[PILLAR],8)
 		if abs(j)==1:
 			brazier(Vector3(x,.29,-9.57))
+		if gate and exit_bay:
+			continue
 		for k in 4:
 			var xx:=x+rng.randf_range(-1.4,1.4)
 			var h:=rng.randf_range(.13,.39)

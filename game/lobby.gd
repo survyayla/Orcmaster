@@ -364,12 +364,12 @@ func draw_dialog(page: String):
 				var key := "1-"+str(i+1)
 				tile(key,key+"    "+CHAPTERS[i],a+Vector2(38+(i%2)*380,103+int(i/2.0)*76),362,i>0)
 		"Kırık Kapı":
-			row(a,0,"Dökümhane    /    1-1","800 CP    /    Önerilen 800")
-			row(a,1,"◇   Bölümü tamamla","Ork akıncısı ve atıcısı")
-			row(a,2,"◇   Bir zamanında kaçış yap","Yarma")
-			row(a,3,"◇   75 saniyenin altında bitir","İlk zafer   ·   60 altın  /  3 demir")
-			text_line("Hareket denemesi",a+Vector2(49,407),22,GOLD)
-			text_line("Düşmanlar ve ödüller henüz etkin değil.",a+Vector2(49,441),17,DIM)
+			row(a,0,"Dökümhane    /    1-1","8 dalga    /    26 düşman")
+			row(a,1,"◇   Kırık Kapı’dan geç","Kül Köprüsü’nü aş")
+			row(a,2,"◇   Ayaz Galerisi’ni temizle","Demir Geçit’i aç")
+			row(a,3,"◇   Son Ocak’a ulaş","Ustabaşı’nı yen")
+			text_line("Kılıç için J, takla için K",a+Vector2(49,407),22,GOLD)
+			text_line("Dalgayı temizle ve altın okları takip et.",a+Vector2(49,441),17,DIM)
 			primary("Başlat",Rect2(a+Vector2(568,382),Vector2(200,78)))
 		"Warrior":
 			draw_warrior(a)

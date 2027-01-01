@@ -10,6 +10,7 @@ func _initialize():
 
 func start():
 	arena = load("res://arena.tscn").instantiate()
+	arena.expedition=false
 	root.add_child(arena)
 	arena.hud.hide()
 	arena.set_physics_process(false)

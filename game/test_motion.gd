@@ -19,6 +19,7 @@ func drag(scene, id:int, point:Vector2, diff:Vector2):
 
 func run():
 	var scene=load("res://arena.tscn").instantiate()
+	scene.expedition=false
 	root.add_child(scene)
 	scene.set_physics_process(false)
 	var start:Vector2=scene.pads[0].get_rect().get_center()

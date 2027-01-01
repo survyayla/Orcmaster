@@ -5,6 +5,7 @@ func _init():
 
 func run():
 	var scene = load("res://arena.tscn").instantiate()
+	scene.expedition=false
 	root.add_child(scene)
 	scene.set_physics_process(false)
 	var armor = scene.hero.get_node("Armature/Skeleton3D/EmberGuard")
