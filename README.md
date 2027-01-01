@@ -1,12 +1,12 @@
 # Orcmaster
 
-[Oyun tasarım belgesi v0.15](docs/Orcmaster-GDD-v0.15.md) · [Test sahnesi](game/arena.tscn)
+[Oyun tasarım belgesi v0.15](docs/Orcmaster-GDD-v0.15.md) · [Bölüm sahnesi](game/arena.tscn) · [Sekiz dalganın videosu · 2×](docs/video/Sefer.mp4)
 
-![Kırık Kapı avlusundaki Köz Muhafızı](docs/screenshots/guard.png)
+![Dördüncü dalga, Ayaz Galerisi](docs/screenshots/ayaz.png)
 
-[Godot videosu · 24 sn](docs/video/Warrior.mp4) · [Kamp](docs/screenshots/camp.png) · [Warrior profili](docs/screenshots/portrait.png) · [Oyun kamerası](docs/screenshots/arena.png)
+[Köz Muhafızı · 24 sn](docs/video/Warrior.mp4) · [Kamp](docs/screenshots/camp.png) · [Warrior profili](docs/screenshots/portrait.png) · [Oyun kamerası](docs/screenshots/arena.png)
 
-Godot 4.7.2 ile çalışan kamp ve hareket prototipi. Godot proje yöneticisinde `game/project.godot` dosyasını içe aktarın. İlk içe aktarma tamamlanınca F5 ile çalıştırın. Arşivleri açmak gerekmez.
+Godot 4.7.2 ile çalışan kamp ve sekiz dalgalık Dökümhane bölümü. Godot proje yöneticisinde `game/project.godot` dosyasını içe aktarın. İlk içe aktarma tamamlanınca F5 ile çalıştırın. Arşivleri açmak gerekmez.
 
 | İşlem | Bilgisayar | Dokunmatik |
 |---|---|---|
@@ -16,12 +16,29 @@ Godot 4.7.2 ile çalışan kamp ve hareket prototipi. Godot proje yöneticisinde
 | Hareket | W A S D | YÖN alanında sürükle |
 | Kamerayı döndür | Sağ fare tuşuyla sürükle | Boş alanda sürükle |
 | Savaş kamerasını yakınlaştır | Fare tekerleği | Boş alanda iki parmağı aç veya kapat |
-| Kılıç kombosu | J tuşuna art arda bas | KILIÇ düğmesine art arda dokun |
+| Kılıç kombosu | J tuşuna bas veya basılı tut | KILIÇ düğmesine dokun veya basılı tut |
 | Takla | K | TAKLA |
 
 Oyun kampta açılır. Sol üstteki Warrior profilinden zırhı her açıdan görebilirsin. **Yakından incele** düğmesi yüzü ve omuzlukları gösterir. **Sefer → Başlat** ile Kırık Kapı avlusuna girilir. Ses, FPS ve kamp közleri için yapılan seçimler cihazda saklanır.
 
-Bu sürümde arena hareket ve animasyon denemesi için kullanılır. Düşmanlar, hasar, ganimet, ekipman değiştirme ve ilerleme kaydı henüz etkin değil. Kamp arka planı sabit bir illüstrasyondur. Profil ve arena aynı 3B karakteri kullanır.
+## Dökümhane
+
+Sekiz dalga aynı sahnede, yaklaşık 110 metrelik bir rotaya yayılır. Kırmızı şeritler baltalıların hücum yolunu, daireler büyücülerin ve Ustabaşı’nın vuracağı alanı gösterir. Taklanın başında hasar almazsın. Bir dalga bittiğinde altın oklar sonraki çatışmaya giden yolu gösterir. Dört büyük kapı açıldığında can tamamen yenilenir. Diğer geçişlerde 85 can kazanırsın.
+
+| Dalga | Konum | Karşılaşma |
+|---|---|---|
+| 1 | Kırık Kapı | 2 baltalı |
+| 2 | Kül Köprüsü | 1 baltalı ve 1 büyücü |
+| 3 | Taş Nöbetçiler | 2 baltalı ve 1 büyücü |
+| 4 | Ayaz Galerisi | 2 baltalı ve 1 büyücü |
+| 5 | Safir Mührü | 2 baltalı ve 2 büyücü |
+| 6 | Cüruf Yolu | 3 baltalı ve 1 büyücü |
+| 7 | Demir Geçit | 3 baltalı ve 2 büyücü |
+| 8 | Son Ocak | Ustabaşı, canı yarıya inince 2 büyücü çağırır |
+
+Yenilince aynı dalgayı tam canla tekrarlayabilirsin. Kamptan yeniden giriş bölümü baştan başlatır. Ganimet ve kalıcı bölüm kaydı bu sürümde yoktur.
+
+`foundry.gd` yolun mimarisini, hareketli kapıları, ateşleri ve ışığı oluşturur. `expedition.gd` sınırları ve karşılaşmaları yönetir. `raider.gd` saldırı alanını hazırlık anında sabitler. Düşmanın hasar hesabı aynı konumu kullanır.
 
 ## Köz Muhafızı
 
@@ -30,6 +47,13 @@ Bu sürümde arena hareket ve animasyon denemesi için kullanılır. Düşmanlar
 - `citadel.gd` kemerleri, kale kapılarını, burçları ve sancakları tek bir sabit yüzeyde toplar. Zemin ve taş malzemeler her noktada en yakın ateşin ışığını hesaplar. Proje GL Compatibility ve 2× MSAA kullanır. Gerçek cihazda görüntü kalitesi ve kare süresi ayrıca ölçülmelidir.
 
 ## Godot çekimi
+
+Sekiz dalgayı baştan sona kaydetmek için aşağıdaki komutu çalıştır. `route_driver.gd` hareket, saldırı ve takla girdilerini üretir. Kayıt, kare başına dört fizik adımıyla 30 FPS’de iki kat hızlı ve sessiz oynatılır. Kayıt sırasında kenar yumuşatma kapalıdır.
+
+```sh
+cd game
+godot --audio-driver Dummy --write-movie ../Sefer.avi --fixed-fps 30 -s record_expedition.gd
+```
 
 İlk içe aktarmadan sonra grafik ekranı bulunan bir ortamda aşağıdaki komutla 24 saniyelik sessiz karakter videosu kaydedilebilir.
 
@@ -48,9 +72,10 @@ godot --headless --editor --import
 godot --headless -s test_arena.gd
 godot --headless -s test_lobby.gd
 godot --headless -s test_motion.gd
+godot --headless -s test_expedition.gd
 ```
 
-Testler profil kontrollerini, kampa dönüşü, zırh bağlantısını, kamera yakınlaştırmasını ve kombo ile takla mesafelerini denetler. Hareket testi 30, 60 ve 120 Hz simülasyon adımları kullanır. Bu değerler cihazda ölçülen görüntü hızları değildir.
+Bölüm testi dört geçidi, dalga sırasını, yenilgiden dönüşü, Ustabaşı’nın takviyelerini, 26 düşmanın yenilmesini ve zafer sonrası tekrarı doğrular. Diğer testler profil kontrollerini, kampa dönüşü, zırh bağlantısını, kamera yakınlaştırmasını ve kombo ile takla mesafelerini denetler. Hareket testi 30, 60 ve 120 Hz simülasyon adımları kullanır. Bu değerler cihazda ölçülen görüntü hızları değildir.
 
 ## Kaynaklar
 
