@@ -84,8 +84,11 @@ func layout():
 	pads[1].position = size - Vector2(190,212)
 	pads[2].position = size - Vector2(345,166)
 
-func build_room():
+func build_scenery():
 	add_child(preload("res://citadel.gd").new())
+
+func build_room():
+	build_scenery()
 	var sparks := CPUParticles3D.new()
 	sparks.amount = 400
 	sparks.lifetime = 6
@@ -271,11 +274,14 @@ func _physics_process(dt):
 		advance_action(dt)
 	else:
 		advance_stride(direction(),dt)
-	body.position = body.position.clamp(Vector3(-8,0,-8),Vector3(8,0,8))
+	body.position = limit_point(body.position)
 	update_camera(dt)
 	pads[0].refresh(stick,0.,false)
 	pads[1].refresh(Vector2.ZERO,0.,action in [0,1,2])
 	pads[2].refresh(Vector2.ZERO,cooldown,rolling)
+
+func limit_point(point:Vector3, _margin:=.37) -> Vector3:
+	return point.clamp(Vector3(-8,0,-8),Vector3(8,0,8))
 
 func update_camera(dt:=1./60.):
 	var height := lerpf(.915,1.,smoothstep(2.1,4.,desired_distance))

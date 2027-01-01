@@ -18,6 +18,7 @@ const MODES = {
 	"Co-op": ["İkili Zindan","Boss Raid","Lonca Baskını","Ortak Görevler"]
 }
 
+var bridge_save := preload("res://bridge/progress.gd").new()
 var icons := {}
 var areas := {}
 var pages: Array[String] = []
@@ -119,7 +120,10 @@ func act(key: String):
 		"Geri": back()
 		"Başlat":
 			get_tree().auto_accept_quit = true
-			get_tree().change_scene_to_file("res://arena.tscn")
+			var bridge:bool = not pages.is_empty() and pages.back()=="Kül Köprüsü"
+			get_tree().change_scene_to_file("res://bridge/bridge.tscn" if bridge else "res://arena.tscn")
+		"1-2":
+			pages.append("Kül Köprüsü")
 		"Ses","FPS","Köz":
 			if key=="FPS":
 				prefs.set_value("game","fps",60 if Engine.max_fps==30 else 30)
@@ -253,7 +257,7 @@ func draw_header():
 		frame(Rect2(x,25,106,34),Color("070e17de"),Color("866f4c"),6)
 		var tint: Color = [Color("ffd059"),Color("cee3ef"),Color("78ddff"),Color("ffc86d")][i]
 		icon(["coins","metal-bar","cut-diamond","heavy-lightning"][i],Vector2(x+18,42),31,tint)
-		text_line("0" if i<2 else "—",Vector2(x+60,49),19,IVORY,false,true)
+		text_line(str(bridge_save.value(["gold","iron"][i])) if i<2 else "—",Vector2(x+60,49),19,IVORY,false,true)
 		if i>=2: lock(Vector2(x+95,42))
 		region(["Altın","Demir","Elmas","Enerji"][i],Rect2(x-4,14,115,56))
 		var p := Vector2(w-220+i*57,43)
@@ -362,14 +366,29 @@ func draw_dialog(page: String):
 		"Macera":
 			for i in CHAPTERS.size():
 				var key := "1-"+str(i+1)
-				tile(key,key+"    "+CHAPTERS[i],a+Vector2(38+(i%2)*380,103+int(i/2.0)*76),362,i>0)
+				var title:String = key+"    "+CHAPTERS[i]
+				if i==1: title+="    %d/3 ★"%bridge_save.stars()
+				tile(key,title,a+Vector2(38+(i%2)*380,103+int(i/2.0)*76),362,i>1)
 		"Kırık Kapı":
 			row(a,0,"Dökümhane    /    1-1","800 CP    /    Önerilen 800")
 			row(a,1,"◇   Bölümü tamamla","Ork akıncısı ve atıcısı")
 			row(a,2,"◇   Bir zamanında kaçış yap","Yarma")
 			row(a,3,"◇   75 saniyenin altında bitir","İlk zafer   ·   60 altın  /  3 demir")
-			text_line("Hareket denemesi",a+Vector2(49,407),22,GOLD)
-			text_line("Düşmanlar ve ödüller henüz etkin değil.",a+Vector2(49,441),17,DIM)
+			tile("1-2","1-2    Kül Köprüsü    ·    8 dalga",a+Vector2(49,346),413,false)
+			text_line("1-1    Hareket denemesi",a+Vector2(49,437),17,GOLD)
+			text_line("Düşmanlar ve ödüller henüz etkin değil.",a+Vector2(49,463),17,DIM)
+			primary("Başlat",Rect2(a+Vector2(568,382),Vector2(200,78)))
+		"Kül Köprüsü":
+			row(a,0,"Dökümhane    /    1-2","8 dalga   ·   Önerilen 860 CP")
+			var goals := ["Köprü Beyi’ni yen","Tek beceriyle iki hedefe vur","En az %50 canla bitir"]
+			var details := ["Imp ve Puglin","İki dalgada bir kapı açılır","Yarma · Geniş Kesik · Delici Hamle"]
+			for i in 3:
+				var earned := bridge_save.value("goals") & (1<<i)
+				row(a,i+1,("★" if earned else "◇")+"   "+goals[i],details[i])
+			var first := bridge_save.value("wins")==0
+			text_line("İlk zafer   ·   60 altın   /   3 demir" if first else "Tekrar   ·   20 altın   /   1 demir",a+Vector2(49,378),21,GOLD)
+			text_line("%20 şansla N +0 göğüs zırhı",a+Vector2(49,409),17,DIM)
+			text_line("1 / 2 / 3   Yetenekler      F   Bitirici      J   Kılıç      K   Takla",a+Vector2(49,454),17,IVORY)
 			primary("Başlat",Rect2(a+Vector2(568,382),Vector2(200,78)))
 		"Warrior":
 			draw_warrior(a)

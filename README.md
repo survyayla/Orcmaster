@@ -1,5 +1,52 @@
 # Orcmaster
 
+## Sefer 1-2 · Kül Köprüsü
+
+![Kül Köprüsü’nde Geniş Kesik](docs/screenshots/bridge_cleave.png)
+
+Godot 4.7.2’de `game/project.godot` dosyasını açın ve F5’e basın. **Kamp → Sefer → 1-2 Kül Köprüsü → Başlat** yolunu izleyin. **PvE → Macera → 1-2** üzerinden de girilebilir. Kırık Kapı’daki zafer kaydı henüz hazır olmadığı için bu dalda köprü doğrudan açıktır. 1-1 kendi hareket denemesini korur.
+
+[Köprü](docs/screenshots/bridge.png) · [Yarma](docs/screenshots/bridge_dash.png) · [Delici Hamle](docs/screenshots/bridge_pierce.png) · [Son Kesik](docs/screenshots/bridge_finish.png) · [Köprü Beyi](docs/screenshots/bridge_boss.png)
+
+Tasarım belgesinin iki dalgalık karşılaşması bu dalda sekiz dalgaya genişletildi. Dört kesimde 27 düşman var. Tek sayılı dalgaların sonunda en fazla 125 can geri gelir. İkinci, dördüncü ve altıncı dalgalar tamamlanınca can dolar ve önünüzdeki kapı kalkar. Sonraki kesime geçmek için kapının altından yürüyün.
+
+| Kesim | İlk dalga | İkinci dalga |
+|---|---|---|
+| Kül Eşiği | 2 Imp | 1 Puglin ve 2 Imp |
+| Zincir Geçidi | 2 Puglin ve 1 Imp | 3 Imp |
+| İkiz Ocaklar | 2 Puglin ve 2 Imp | 1 Puglin ve 3 Imp |
+| Son Nöbet | 3 Puglin ve 1 Imp | Köprü Beyi, 1 Puglin ve 2 Imp |
+
+Imp elinde ateş topladığında hareket edin. Taş muhafızlar Imp’in görüşünü keser. Puglin çömeldiğinde hücum yönü sabitlenir. Yana kaçıp duvara çarpmasını sağlayın. Taçlı Köprü Beyi hücum ve ağır vuruşu dönüşümlü yapar. Düşmanın saldırı alanı zeminde gösterilmez.
+
+| Tuş | Dokunmatik | Etki |
+|---|---|---|
+| 1 | Yarma | 4 m atılma, hedef başına 48 hasar |
+| 2 | Geniş Kesik | 150° yay içinde hedef başına 63 hasar |
+| 3 | Delici Hamle | 6 m atılma, 42 hasar, normal düşmana 1,5 sn sersemletme |
+| F | Son Kesik | 2 m içindeki en fazla %20 canlı normal düşmanı bitirir |
+| Q | Üst alana çift dokunma | Kamerayı en yakın tehdide veya açık kapıya çevirir |
+
+WASD ile hareket edin, sağ fareyle kamerayı döndürün. J ile art arda vurun, K ile takla atın. Mobilde yön çubuğunu ve sağdaki düğmeleri kullanın.
+
+Bölümü kazanarak, tek beceriyle iki hedefe vurarak ve en az yarı canla bitirerek yıldız toplayın. İlk zafer 60 altın ve 3 demir, sonraki zaferler 20 altın ve 1 demir verir. Her zaferde %20 göğüs zırhı şansı vardır. Üçüncü yıldız bir kez bilet kazandırır. Ödüller ve yıldızlar `user://bridge.cfg` içinde diğer bölümlerden ayrı kaydedilir. Zırh ve bilet sayıları saklanır. Ekipman kuşanma, bilet harcama ve 1-3 bu sürümde kapalıdır.
+
+### Köprü testleri
+
+İlk içe aktarmadan sonra `game` klasöründen çalıştırın. Tam koşu testi geçici kayıtla yön, takla, kombo ve beceri girdilerini kullanır. Son parametre simülasyon frekansıdır. Görüntü komutları grafik ekranı ve mevcut bir çıktı klasörü gerektirir. Görsel kontrol için konumlar ve saldırı anları seçilidir.
+
+```sh
+godot --headless -s test_bridge.gd
+godot --headless -s test_bridge_run.gd -- 30
+godot --headless -s test_bridge_run.gd -- 60
+godot --headless -s test_bridge_run.gd -- 120
+godot --fixed-fps 30 -s capture_bridge.gd -- /tmp
+godot --fixed-fps 30 -s capture_bridge.gd -- /tmp skills
+```
+
+
+## Kırık Kapı · 1-1 hareket denemesi
+
 [Oyun tasarım belgesi v0.15](docs/Orcmaster-GDD-v0.15.md) · [Test sahnesi](game/arena.tscn)
 
 ![Kırık Kapı avlusundaki Köz Muhafızı](docs/screenshots/guard.png)
@@ -21,7 +68,7 @@ Godot 4.7.2 ile çalışan kamp ve hareket prototipi. Godot proje yöneticisinde
 
 Oyun kampta açılır. Sol üstteki Warrior profilinden zırhı her açıdan görebilirsin. **Yakından incele** düğmesi yüzü ve omuzlukları gösterir. **Sefer → Başlat** ile Kırık Kapı avlusuna girilir. Ses, FPS ve kamp közleri için yapılan seçimler cihazda saklanır.
 
-Bu sürümde arena hareket ve animasyon denemesi için kullanılır. Düşmanlar, hasar, ganimet, ekipman değiştirme ve ilerleme kaydı henüz etkin değil. Kamp arka planı sabit bir illüstrasyondur. Profil ve arena aynı 3B karakteri kullanır.
+Kırık Kapı arenası hareket ve animasyon denemesi için kullanılır. Düşmanlar, hasar, ganimet, ekipman değiştirme ve ilerleme kaydı henüz etkin değil. Kamp arka planı sabit bir illüstrasyondur. Profil ve arena aynı 3B karakteri kullanır.
 
 ## Köz Muhafızı
 
@@ -54,7 +101,7 @@ Testler profil kontrollerini, kampa dönüşü, zırh bağlantısını, kamera y
 
 ## Kaynaklar
 
-Quaternius Universal Base Characters erkek modeli ve Universal Animation Library 1–2 hareketleri CC0 1.0 kapsamında kullanıldı. `game/art/warrior.res` iki kütüphaneden seçilen altı klibi içerir. Kaynak ZIP dosyaları ve lisansları Assets/Archives altındadır. Bestiary arşivi ayrı QAL lisansına tabidir ve bu sahnede kullanılmaz.
+Quaternius Universal Base Characters erkek modeli ve Universal Animation Library 1–2 hareketleri CC0 1.0 kapsamında kullanıldı. `game/art/warrior.res` iki kütüphaneden seçilen altı klibi içerir. Kaynak ZIP dosyaları ve lisansları Assets/Archives altındadır. Kül Köprüsü’nün Imp ve Puglin sahneleri Quaternius Bestiary – Dungeon Monsters Kit modellerini QAL v1.0 kapsamında kullanır. Universal Animation Library klipleri iki iskelete ayrı ayrı uyarlandı. Lisans Bestiary arşivindeki License_Standard.txt dosyasındadır. Modelleri bağımsız paket olarak dağıtmayın.
 
 
 ## Görsel doğrulama
