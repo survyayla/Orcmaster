@@ -35,6 +35,19 @@ func check_thresholds(game,level):
 	level.lifts[gate]=0.
 	game.cleared=false
 
+func check_helmet(foe):
+	var rig=foe.model.get_node("Armature/Skeleton3D")
+	var data=rig.get_node("EmberGuard").mesh.surface_get_arrays(0)
+	var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+	var bones:PackedInt32Array=data[Mesh.ARRAY_BONES]
+	var horns:=[false,false]
+	for i in vertices.size():
+		var v:=vertices[i]
+		if v.y>1.86 and absf(v.x)>.16 and absf(v.x)<.4:
+			assert(bones[4*i]==rig.find_bone("Head"))
+			horns[int(v.x>0.)]=true
+	assert(horns.all(func(bound): return bound))
+
 func test():
 	var scene=load("res://arena.tscn").instantiate()
 	root.add_child(scene)
@@ -58,6 +71,7 @@ func test():
 			assert(current+1==game.wave)
 			current=game.wave
 			check_thresholds(game,level)
+			if current in [0,7]: check_helmet(game.enemies[0])
 			print("WAVE ",current+1,"   t ", snappedf(game.time-before,.1),"   z ",snappedf(scene.body.position.z,.1),"   HP ",game.health)
 		Driver.step(scene)
 		assert(scene.camera.position.is_finite())

@@ -41,13 +41,27 @@ func forge():
 		var reach:=1.45 if captain else .73 if caster else 1.
 		at(Vector3(s*.114,1.719,-.02),Basis(Vector3.BACK,-s*.45))
 		shell([[0,.061,.06],[.041,.066,.063],[.133*reach,.042,.041,-.012],[.255*reach,0,0,-.099]],[accent,SCALE_MAIL,accent if caster else BONE],7)
+	# Both horns belong to the head before either leg changes the active bone.
+	if captain:
+		at(Vector3(0,1.69,0))
+		for s in [-1,1]:
+			leaf(Vector3(s*.074,.031,.127),Vector3(s*.138,.214,-.018),.045,.021,Vector3.BACK,GOLD,BRASS)
+			leaf(Vector3(s*.022,.011,.149),Vector3(s*.093,.163,.081),.02,.019,Vector3.BACK,FIRE,BRASS)
+		leaf(Vector3(0,.017,.158),Vector3(0,.281,.012),.053,.026,Vector3.BACK,GOLD,BRASS)
+		stud(Vector3(0,.09,.139),.032,FIRE)
+	for s in [-1,1]:
 		var suffix:="_l" if s>0 else "_r"
 		bind("upperarm"+suffix)
 		at(Vector3(s*.184,1.425,-.055),Basis(Vector3.FORWARD,s*PI/2))
 		shell([[-.055,.09,.079],[-.016,.159,.163],[.089,.192,.184],[.151,.155,.16],[.169,.166,.167],[.2,.104,.097]], [SCALE_MAIL,cloth,SCALE_MAIL,accent,JOINT],10)
+		if captain:
+			shell([[-.053,.139,.154],[.041,.216,.218],[.066,.221,.223],[.096,.201,.206],[.184,.186,.192],[.207,.191,.198],[.222,.157,.168]], [SCALE_MAIL,GOLD,BRASS,RED,GOLD,JOINT],12)
+			for side in [-1,1]:
+				stud(Vector3(0,.103,side*.196),.054,GOLD)
+				stud(Vector3(0,.103,side*.227),.036,FIRE)
 		for j in (3 if captain else 1):
-			var p:=Vector3(s*(.145-.033*j),.06,(j-1)*.091 if captain else .0)
-			leaf(p,p+Vector3(s*.177,.138,0),.06,.064,Vector3.BACK,BONE,accent)
+			var p:=Vector3(-s*(.138 if captain else .105),.08,(j-1)*.101 if captain else .0)
+			leaf(p,p+Vector3(-s*(.213 if captain else .133),.13,(j-1)*.062 if captain else .0),.06,.064,Vector3.BACK,BONE,accent)
 		bind("lowerarm"+suffix)
 		at(Vector3(s*.466,1.425,-.067),Basis(Vector3.FORWARD,s*PI/2))
 		shell([[.017,.088,.094],[.041,.09,.091],[.198,.068,.063],[.213,.074,.071]],[accent,SCALE_MAIL,accent],10)
@@ -70,7 +84,7 @@ func forge():
 				leaf(Vector3(0,.51,0),Vector3(side*.175,.953,0),.052,.032,normal,accent,BRASS)
 			else:
 				var root:=Vector3(0,.693,face*.04)
-				var tip:=Vector3(side*.259,.685,0)
+				var tip:=Vector3(side*(.34 if captain else .259),.685,0)
 				var a:=tip+Vector3(-side*.071,.265,0)
 				var b:=tip+Vector3(-side*.05,-.256,0)
 				var mid:=tip+Vector3(-side*.049,.0,face*.042)
