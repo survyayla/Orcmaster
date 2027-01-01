@@ -2,32 +2,43 @@
 
 [Oyun tasarım belgesi v0.15](docs/Orcmaster-GDD-v0.15.md) · [Test sahnesi](game/arena.tscn)
 
-![Godot kamp ekranı](docs/screenshots/camp.png)
+![Kırık Kapı avlusundaki Köz Muhafızı](docs/screenshots/guard.png)
+
+[Kamp](docs/screenshots/camp.png) · [Warrior profili](docs/screenshots/portrait.png) · [Oyun kamerası](docs/screenshots/arena.png)
 
 Godot 4.7.2 ile çalışan kamp ve hareket prototipi. Godot proje yöneticisinde `game/project.godot` dosyasını içe aktarın. İlk içe aktarma tamamlanınca F5 ile çalıştırın. Arşivleri açmak gerekmez.
 
 | İşlem | Bilgisayar | Dokunmatik |
 |---|---|---|
+| Karakteri incele | Kampta Warrior profiline tıkla | Warrior profiline dokun |
+| Profili döndür | Modeli sürükle | Modeli sürükle |
 | Lobiye dön | Esc | Kampa dön |
 | Hareket | W A S D | YÖN alanında sürükle |
 | Kamerayı döndür | Sağ fare tuşuyla sürükle | Boş alanda sürükle |
+| Savaş kamerasını yakınlaştır | Fare tekerleği | Boş alanda iki parmağı aç veya kapat |
 | Kılıç kombosu | J tuşuna art arda bas | KILIÇ düğmesine art arda dokun |
 | Takla | K | TAKLA |
 
-Bu sürüm doğrudan lobide açılır. Sefer → Başlat ile hareket denemesine geçilir. Menü, profil, mod listeleri, PvE → Macera haritası ve bölüm hazırlığı incelenebilir. Ses, FPS ve köz ayarları yerel olarak saklanır. Kilitli seçenekler bilgi verir. Kılıç ve altı animasyon arenadaki 3D karaktere bağlıdır. Kamp, hareketli közlerin önünde gösterildiği sabit bir illüstrasyon kullanır. Canlı ekipman görünümü, düşmanlar, hasar, ganimet ve ilerleme kaydı sonraki aşamalardadır. GDD’deki Mobile görüntüleyici önerisi cihaz testi için saklıdır. Bu sahne GL Compatibility kullanır.
+Oyun kampta açılır. Sol üstteki Warrior profilinden zırhı her açıdan görebilirsin. **Yakından incele** düğmesi yüzü ve omuzlukları gösterir. **Sefer → Başlat** ile Kırık Kapı avlusuna girilir. Ses, FPS ve kamp közleri için yapılan seçimler cihazda saklanır.
+
+Bu sürümde arena hareket ve animasyon denemesi için kullanılır. Düşmanlar, hasar, ganimet, ekipman değiştirme ve ilerleme kaydı henüz etkin değil. Kamp arka planı sabit bir illüstrasyondur. Profil ve arena aynı 3B karakteri kullanır.
 
 ## Köz Muhafızı
 
-`game/armor.gd` katmanlı plakaları ve kılıcı modelin dinlenme pozunda üretir. Tek bir yüzey iskelete bağlanır. `guard.gd` mevcut kliplerin üzerine nefes, gard ve bilek düzeltmeleri uygular. `slash.gd` savuruş sırasında sağ elin izlediği yolu örnekler. Normal kombonun ilk iki darbesinin son 125 milisaniyesinde taklaya geçilebilir.
+- `game/warrior.gd` model, zırh, kılıç ve pelerini hem profil hem de arena için kurar. `armor.gd` alınlığı, plakaları ve kılıcı iskeletin dinlenme pozunda tek yüzey olarak üretir. Pelerin omuzdan göğüs plakasını takip ederken alt kenarı koşuya ve dönüşe gecikmeli tepki verir.
+- `guard.gd` nefes, gard, ayak teması ve bilek düzeltmelerini uygular. `arena.gd` her saldırının hazırlık, kesiş ve toparlanma zamanlarını ayrı ayarlar. İlk iki darbenin son 125 milisaniyesinde taklaya geçilebilir. `slash.gd` sağ elin izlediği yaydan kılıç izini oluşturur.
+- `citadel.gd` kemerleri, kale kapılarını, burçları ve sancakları tek bir sabit yüzeyde toplar. Zemin ve taş malzemeler her noktada en yakın ateşin ışığını hesaplar. Proje GL Compatibility ve 2× MSAA kullanır. Gerçek cihazda görüntü kalitesi ve kare süresi ayrıca ölçülmelidir.
 
-Godot Movie Maker ile 20 saniyelik sessiz karakter çekimini tekrarlamak için önce projeyi içe aktarın. Aşağıdaki komutu ekranı olan bir ortamda çalıştırın.
+## Godot çekimi
+
+İlk içe aktarmadan sonra grafik ekranı bulunan bir ortamda aşağıdaki komutla 24 saniyelik sessiz karakter videosu kaydedilebilir.
 
 ```sh
 cd game
 godot --write-movie ../Warrior.avi --fixed-fps 30 -s showcase.gd
 ```
 
-Çekimde arayüz gizlenir. Kamera yakın plan ve takip açıları arasında geçer. İlk kombo yavaşlatılmış, ikinci kombo normal hızdadır. F5 ile standart oyun kamerasına ve dokunmatik kontrollere dönülür.
+Kayıt, projenin varsayılan 1280 × 720 çözünürlüğünü kullanır. 1600 × 900 çekim için Godot proje ayarlarında **Display → Window → Size** altındaki viewport boyutlarını geçici olarak değiştir. Oyun arayüzü yalnızca çekimde gizlenir. İlk kombo yavaşlatılmış, ikincisi normal hızdadır. F5 ile standart oyun kamerasına dönülür.
 
 ## Başsız test
 
@@ -36,9 +47,10 @@ cd game
 godot --headless --editor --import
 godot --headless -s test_arena.gd
 godot --headless -s test_lobby.gd
+godot --headless -s test_motion.gd
 ```
 
-Test hareket, dokunma, kombo sırası, takla mesafesi, bekleme ve kamera açısını denetler. Görsel ve fiziksel cihaz testi ayrıca gereklidir.
+Testler profil kontrollerini, kampa dönüşü, zırh bağlantısını, kamera yakınlaştırmasını ve kombo ile takla mesafelerini denetler. Hareket testi 30, 60 ve 120 Hz simülasyon adımları kullanır. Bu değerler cihazda ölçülen görüntü hızları değildir.
 
 ## Kaynaklar
 
@@ -47,7 +59,7 @@ Quaternius Universal Base Characters erkek modeli ve Universal Animation Library
 
 ## Görsel doğrulama
 
-Her geliştirmede çalışan oyunun güncel görüntüsünü paylaşın. Grafik ekranı olan ortamda game klasöründen aşağıdaki komutu çalıştırın. Son argüman mevcut bir klasörün mutlak yolu olmalı. Lobi, menü, bölüm hazırlığı, harita ve ayarlar PNG olarak kaydedilir.
+Her geliştirmede çalışan oyunun güncel görüntüsünü paylaşın. Grafik ekranı olan ortamda game klasöründen aşağıdaki komutu çalıştırın. Son argüman mevcut bir klasörün mutlak yolu olmalı. Kamp, menü, bölüm hazırlığı, harita, ayarlar, karakter profili ve iki arena açısı PNG olarak kaydedilir.
 
 ```sh
 godot --resolution 1600x900 -s capture.gd -- /tmp
