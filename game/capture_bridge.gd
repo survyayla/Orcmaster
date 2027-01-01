@@ -27,22 +27,36 @@ func run():
 	scene.set_physics_process(false)
 	scene.overlay.set_process(false)
 	for i in 3: await process_frame
+	if "results" in args:
+		# Pose a full reward row without granting items or touching a player save.
+		for actor in scene.foes: actor.queue_free()
+		scene.foes.clear()
+		for pad in scene.pads: pad.hide()
+		scene.return_button.hide()
+		scene.phase=scene.Phase.WON
+		scene.wave=7
+		scene.total_kills=27
+		scene.elapsed=108.
+		scene.multi=true
+		scene.finish_time=1.8
+		scene.prize={"gold":60,"iron":3,"armor":1,"tickets":1,"first":true}
+		await frame("bridge_victory")
+		scene.phase=scene.Phase.LOST
+		scene.total_kills=24
+		scene.last_source="Köprü Beyi   ·   65 hasar"
+		await frame("bridge_defeat")
+		quit()
+		return
+	if "spans" in args:
+		await span(1,2,-.49,20.,"bridge_chains")
+		await span(2,4,-.69,21.,"bridge_foundry")
+		quit()
+		return
 	if not "skills" in args:
 		scene.foes[0].warn(scene.body.position)
 		scene.foes[0].tick(scene,.52,false)
 		await frame("bridge")
-		for actor in scene.foes: actor.queue_free()
-		scene.foes.clear()
-		for gate in scene.deck.gates:gate.position.y=5.1
-		scene.section=3
-		scene.wave=7
-		scene.body.position=Vector3(0,0,-44)
-		scene.spawn_wave()
-		scene.overlay.left=0.
-		scene.yaw=.31
-		scene.pitch=18.
-		scene.update_camera(.4)
-		await frame("bridge_boss")
+		await span(3,7,.31,18.,"bridge_boss")
 		quit()
 		return
 	for i in 4:
@@ -68,3 +82,18 @@ func run():
 		scene.overlay.numbers.clear()
 		await process_frame
 	quit()
+
+func span(index:int, wave:int, yaw:float, pitch:float, tag:String):
+	for actor in scene.foes: actor.queue_free()
+	scene.foes.clear()
+	for i in index: scene.deck.gates[i].position.y=5.1
+	scene.section=index
+	scene.wave=wave
+	scene.body.position=Vector3(0,0,4.-index*scene.Deck.SPAN)
+	scene.sparks_node.position=scene.body.position
+	scene.spawn_wave()
+	scene.overlay.left=0.
+	scene.yaw=yaw
+	scene.pitch=pitch
+	scene.update_camera(.4)
+	await frame(tag)

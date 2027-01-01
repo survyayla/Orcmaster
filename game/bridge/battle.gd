@@ -50,8 +50,13 @@ func _ready():
 	follow_distance=5.9
 	pitch=22.
 	super._ready()
+	for part in hero.get_children():
+		if part.get_script()==preload("res://mantle.gd"):
+			Deck.brocade(part.silk)
+			part.silk.set_shader_parameter("embroidered",true)
 	player.add_animation_library("bridge",preload("abilities.res"))
 	status.hide()
+	return_button.z_index=1
 	for node in get_children():
 		if node is CPUParticles3D: sparks_node=node
 	hud.add_child(overlay)
@@ -131,13 +136,22 @@ func update_camera(dt:=1./60.):
 	follow_distance=minf(distance,move_toward(follow_distance,distance,dt*18.))
 	camera.position=target+offset*follow_distance
 	camera.look_at(target)
+	deck.light_span(body.position.z)
 	# Keep the Warrior readable when a guardian is between the lens and the player.
 	var flat:=camera.position*Vector3(1,0,1)
 	for i in deck.statues.size():
 		var p:Vector3=Deck.POSTS[i]
 		var nearest:=Geometry3D.get_closest_point_to_segment(p,body.position,flat)
 		var fade:=1.-smoothstep(.84,1.32,p.distance_to(nearest))
-		deck.statues[i].material_override.set_shader_parameter("fade",fade if body.position.distance_to(nearest)>.01 else 0.)
+		if body.position.distance_to(nearest)<=.01: fade=0.
+		# Only dissolve foreground cover for an actual attack animation.
+		# The stone continues to block movement, line of sight and projectiles.
+		for enemy in foes:
+			if enemy.mode!=Foe.Mode.WARN and enemy.mode!=Foe.Mode.RUSH: continue
+			var sight:=Geometry3D.get_closest_point_to_segment(p,enemy.position,flat)
+			if enemy.position.distance_to(sight)>.01 and not camera.is_position_behind(enemy.position):
+				fade=maxf(fade,.89*(1.-smoothstep(.64,1.27,p.distance_to(sight))))
+		deck.statues[i].material_override.set_shader_parameter("fade",fade)
 
 func _input(e):
 	if e.is_action_pressed("ui_cancel"):

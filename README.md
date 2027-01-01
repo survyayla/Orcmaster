@@ -6,7 +6,9 @@
 
 Godot 4.7.2’de `game/project.godot` dosyasını açın ve F5’e basın. **Kamp → Sefer → 1-2 Kül Köprüsü → Başlat** yolunu izleyin. **PvE → Macera → 1-2** üzerinden de girilebilir. Kırık Kapı’daki zafer kaydı henüz hazır olmadığı için bu dalda köprü doğrudan açıktır. 1-1 kendi hareket denemesini korur.
 
-[Köprü](docs/screenshots/bridge.png) · [Yarma](docs/screenshots/bridge_dash.png) · [Delici Hamle](docs/screenshots/bridge_pierce.png) · [Son Kesik](docs/screenshots/bridge_finish.png) · [Köprü Beyi](docs/screenshots/bridge_boss.png)
+[Kül Eşiği](docs/screenshots/bridge.png) · [Zincir Geçidi](docs/screenshots/bridge_chains.png) · [İkiz Ocaklar](docs/screenshots/bridge_foundry.png) · [Köprü Beyi](docs/screenshots/bridge_boss.png)
+
+[Yarma](docs/screenshots/bridge_dash.png) · [Geniş Kesik](docs/screenshots/bridge_cleave.png) · [Delici Hamle](docs/screenshots/bridge_pierce.png) · [Son Kesik](docs/screenshots/bridge_finish.png) · [Zafer](docs/screenshots/bridge_victory.png) · [Yenilgi](docs/screenshots/bridge_defeat.png)
 
 Tasarım belgesinin iki dalgalık karşılaşması bu dalda sekiz dalgaya genişletildi. Dört kesimde 27 düşman var. Tek sayılı dalgaların sonunda en fazla 125 can geri gelir. İkinci, dördüncü ve altıncı dalgalar tamamlanınca can dolar ve önünüzdeki kapı kalkar. Sonraki kesime geçmek için kapının altından yürüyün.
 
@@ -31,9 +33,15 @@ WASD ile hareket edin, sağ fareyle kamerayı döndürün. J ile art arda vurun,
 
 Bölümü kazanarak, tek beceriyle iki hedefe vurarak ve en az yarı canla bitirerek yıldız toplayın. İlk zafer 60 altın ve 3 demir, sonraki zaferler 20 altın ve 1 demir verir. Her zaferde %20 göğüs zırhı şansı vardır. Üçüncü yıldız bir kez bilet kazandırır. Ödüller ve yıldızlar `user://bridge.cfg` içinde diğer bölümlerden ayrı kaydedilir. Zırh ve bilet sayıları saklanır. Ekipman kuşanma, bilet harcama ve 1-3 bu sürümde kapalıdır.
 
+### Görsel tasarım
+
+Kül Eşiği’ndeki taş muhafızların gözleri ve kılıç kabzaları köz ışığıyla parlıyor. Zincir Geçidi’nde asılı fenerler ve soğuk sis, İkiz Ocaklar’da eriyik metal kanalları, Son Nöbet’te sancaklar ve yakut taşlı taç öne çıkıyor. Muhafız heykelleri oyuncuyu ya da saldırı hareketini kapattığında saydamlaşıyor. Siper ve çarpışma kuralları korunuyor.
+
+Köprü döşemesi 2K renk, normal ve yüzey haritalarını kullanır. Taş duvar, oksitlenmiş metal ve jakarlı kumaş için 1K renk ve normal haritaları kullanılır. [Doku kaynakları ve CC0 lisansı](game/bridge/materials/CREDITS.md). Dokuların uzaklık düzeyleri içe aktarımda üretilir. Proje masaüstünde S3TC, uyumlu mobil cihazlarda ETC2 sıkıştırmasını destekler. Köprü boyunca dört yerel meşale ışığı yeniden kullanılır.
+
 ### Köprü testleri
 
-İlk içe aktarmadan sonra `game` klasöründen çalıştırın. Tam koşu testi geçici kayıtla yön, takla, kombo ve beceri girdilerini kullanır. Son parametre simülasyon frekansıdır. Görüntü komutları grafik ekranı ve mevcut bir çıktı klasörü gerektirir. Görsel kontrol için konumlar ve saldırı anları seçilidir.
+İlk içe aktarmadan sonra `game` klasöründen çalıştırın. Tam koşu testi geçici kayıtla yön, takla, kombo ve beceri girdilerini kullanır. Son parametre simülasyon frekansıdır. Görüntü komutları grafik ekranı ve mevcut bir çıktı klasörü gerektirir. Görsel kontrol için konumlar ve saldırı anları seçilidir. Sonuç ekranı örnekleri, tüm ödül simgelerini sınamak için temsili veriler kullanır ve kayıt dosyasına yazmaz.
 
 ```sh
 godot --headless -s test_bridge.gd
@@ -41,7 +49,9 @@ godot --headless -s test_bridge_run.gd -- 30
 godot --headless -s test_bridge_run.gd -- 60
 godot --headless -s test_bridge_run.gd -- 120
 godot --fixed-fps 30 -s capture_bridge.gd -- /tmp
+godot --fixed-fps 30 -s capture_bridge.gd -- /tmp spans
 godot --fixed-fps 30 -s capture_bridge.gd -- /tmp skills
+godot --fixed-fps 30 -s capture_bridge.gd -- /tmp results
 ```
 
 

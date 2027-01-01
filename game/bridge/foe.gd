@@ -104,48 +104,14 @@ func mount_at(rig:Skeleton3D,bone:String,point:Vector3) -> Node3D:
 	pivot.transform=rig.get_bone_global_rest(rig.find_bone(bone)).affine_inverse()*Transform3D(Basis.IDENTITY,point)
 	return pivot
 
-func plate(parent:Node3D,p:Vector3,top:float,bottom:float,h:float,material:Material) -> MeshInstance3D:
-	var part:=MeshInstance3D.new()
-	var mesh:=CylinderMesh.new()
-	mesh.radial_segments=12
-	mesh.top_radius=top
-	mesh.bottom_radius=bottom
-	mesh.height=h
-	part.mesh=mesh
-	part.material_override=material
-	part.position=p
-	parent.add_child(part)
-	return part
-
 func crown(rig:Skeleton3D):
-	var mount:=mount_at(rig,"Head",Vector3(0,.889,.177))
-	var metal:=StandardMaterial3D.new()
-	metal.albedo_color=Color("e6a451")
-	metal.metallic=.58
-	metal.roughness=.33
-	var iron:=StandardMaterial3D.new()
-	iron.albedo_color=Color("462c45")
-	iron.metallic=.73
-	var gem:=StandardMaterial3D.new()
-	gem.albedo_color=Color("bb1819")
-	gem.emission_enabled=true
-	gem.emission=Color("fb4315")
-	plate(mount,Vector3.ZERO,.209,.225,.072,iron)
-	for y in [-.028,.028]:
-		plate(mount,Vector3(0,y,0),.22,.23,.014,metal)
-	for i in 10:
-		var a:float=i*TAU/10.
-		var h:=.15 if i%2==0 else .09
-		var axis:=Vector3(sin(a),0,cos(a))
-		plate(mount,axis*.199+Vector3.UP*(.03+h*.5),.005,.064,h,metal)
-		plate(mount,axis*.224,.022,.022,.042,gem)
+	var kit:=preload("regalia.gd").new()
+	kit.diadem(mount_at(rig,"Head",Vector3(0,.889,.177)))
+	kit.belt(mount_at(rig,"pelvis",Vector3(0,.397,-.02)))
 	for side in [-1.,1.]:
-		var pad:=mount_at(rig,"upperarm_l" if side>0 else "upperarm_r",Vector3(.249*side,.652,.009))
-		plate(pad,Vector3.ZERO,.136,.149,.111,iron)
-		plate(pad,Vector3.UP*.049,.129,.143,.026,metal)
-		plate(pad,Vector3.DOWN*.049,.146,.151,.022,metal)
-		plate(pad,Vector3.UP*.085,.045,.134,.065,iron)
-		plate(pad,Vector3.UP*.158,.0,.042,.112,metal)
+		var suffix:="_l" if side>0 else "_r"
+		kit.shoulder(mount_at(rig,"upperarm"+suffix,Vector3(.249*side,.652,.009)))
+		kit.cuff(mount_at(rig,"lowerarm"+suffix,Vector3(.431*side,.646,.004)))
 
 func play(clip:String, speed:=1.):
 	if animator.current_animation!=clip:
