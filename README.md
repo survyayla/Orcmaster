@@ -2,6 +2,14 @@
 
 [Önceki tasarım belgesi v0.15](docs/Orcmaster-GDD-v0.15.md) · [Bölüm sahnesi](game/arena.tscn) · [Sekiz dalganın videosu · 2×](docs/video/Sefer.mp4)
 
+## Köz Muhafızı’nın kampı
+
+![Kamp ve Köz Muhafızı](docs/screenshots/camp.png)
+
+[Menü](docs/screenshots/menu.png) · [Karakter profili](docs/screenshots/portrait.png) · [Godot kaydı · 13 sn](docs/video/Kamp.mp4)
+
+Kamp ve Menü ekranlarında savaşçıyı yatay sürükleyerek çevirebilirsin. **Kamp** düğmesi başlangıç açısına döndürür. Karaktere veya sol üstteki portreye dokunarak profilini aç. Menüdeki **Hedefler** önerilen bölüme, **Macera** sefer haritasına gider. Ana görevdeki yıldızlar kayıtlı bölüm hedeflerini gösterir.
+
 ## Sefer · Kırık Kapı ve Kül Köprüsü
 
 Godot 4.7.2 ile `game/project.godot` dosyasını açın ve F5’e basın. **Kamp → Sefer → Başlat** ile başlayın. Kırık Kapı zaferinden sonra **Sonraki bölüm** ile Kül Köprüsü’ne geçin. İki bölüm de **PvE → Macera** haritasından veya sefer ekranındaki simgelerden seçilebilir. İlk bölüm kazanıldığında Sefer doğrudan Kül Köprüsü’nü önerir. 1-3 ve sonrası kilitlidir.
@@ -73,13 +81,13 @@ godot --fixed-fps 30 -s capture_bridge.gd -- /tmp results
 
 ![Dördüncü dalga, Ayaz Galerisi](docs/screenshots/ayaz.png)
 
-[Köz Muhafızı · 24 sn](docs/video/Warrior.mp4) · [Kamp](docs/screenshots/camp.png) · [Warrior profili](docs/screenshots/portrait.png) · [Oyun kamerası](docs/screenshots/arena.png)
+[Köz Muhafızı · 24 sn](docs/video/Warrior.mp4) · [Kamp](docs/screenshots/camp.png) · [Karakter profili](docs/screenshots/portrait.png) · [Oyun kamerası](docs/screenshots/arena.png)
 
 Godot 4.7.2 ile çalışan kamp ve sekiz dalgalık Dökümhane bölümü. Godot proje yöneticisinde `game/project.godot` dosyasını içe aktarın. İlk içe aktarma tamamlanınca F5 ile çalıştırın. Arşivleri açmak gerekmez.
 
 | İşlem | Bilgisayar | Dokunmatik |
 |---|---|---|
-| Karakteri incele | Kampta Warrior profiline tıkla | Warrior profiline dokun |
+| Karakteri incele | Kampta karaktere tıkla | Karaktere dokun |
 | Profili döndür | Modeli sürükle | Modeli sürükle |
 | Lobiye dön | Esc | Kampa dön |
 | Hareket | W A S D | YÖN alanında sürükle |
@@ -88,7 +96,7 @@ Godot 4.7.2 ile çalışan kamp ve sekiz dalgalık Dökümhane bölümü. Godot 
 | Kılıç kombosu | J tuşuna bas veya basılı tut | KILIÇ düğmesine dokun veya basılı tut |
 | Takla | K | TAKLA |
 
-Oyun kampta açılır. Sol üstteki Warrior profilinden zırhı her açıdan görebilirsin. **Yakından incele** düğmesi yüzü ve omuzlukları gösterir. İlk oyunda **Sefer → Başlat** ile Kırık Kapı avlusuna girilir. Ses, FPS ve kamp közleri için yapılan seçimler cihazda saklanır.
+Oyun kampta açılır. Sol üstteki portreden zırhı her açıdan görebilirsin. **Yakından incele** düğmesi yüzü ve omuzlukları gösterir. İlk oyunda **Sefer → Başlat** ile Kırık Kapı avlusuna girilir. Ses, FPS ve kamp közleri için yapılan seçimler cihazda saklanır.
 
 ### Dökümhane
 
@@ -159,4 +167,4 @@ Her geliştirmede çalışan oyunun güncel görüntüsünü paylaşın. Grafik 
 godot --resolution 1600x900 -s capture.gd -- /tmp
 ```
 
-İki bölümü peş peşe oynatıp altı güncel görüntü almak için `godot --resolution 1600x900 --fixed-fps 30 -s test_campaign.gd -- /tmp` komutunu kullanın. Kamp ve harita için özgün yapay zekâ illüstrasyonları kullanıldı. Bölüm hazırlığında oyun modelleri gösterilir. [Cinzel](game/ui/Cinzel-OFL.txt) SIL OFL 1.1, [Game Icons simgeleri](game/ui/icons/CREDITS.txt) CC BY 3.0 lisanslıdır.
+İki bölümü peş peşe oynatıp altı güncel görüntü almak için `godot --resolution 1600x900 --fixed-fps 30 -s test_campaign.gd -- /tmp` komutunu kullanın. Kamp zemini ve harita özgün yapay zekâ illüstrasyonlarıdır. Kamptaki karakter, oyunun 3B modeliyle gerçek zamanlı çizilir. Bölüm hazırlığında oyun modelleri gösterilir. [Cinzel](game/ui/Cinzel-OFL.txt) SIL OFL 1.1, [Game Icons simgeleri](game/ui/icons/CREDITS.txt) CC BY 3.0 lisanslıdır.

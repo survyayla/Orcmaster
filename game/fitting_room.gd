@@ -1,5 +1,7 @@
 extends SubViewport
-## Created on demand and released on closing the Warrior card.
+## Shared setup for the in-camp character and the profile close-up.
+var model := preload("res://art/Male.glb").instantiate()
+var rig:Skeleton3D
 var camera := Camera3D.new()
 var player := AnimationPlayer.new()
 var angle := 3.24
@@ -12,10 +14,9 @@ func _ready():
 	own_world_3d = true
 	msaa_3d = Viewport.MSAA_2X
 	render_target_update_mode = SubViewport.UPDATE_ALWAYS
-	var model := preload("res://art/Male.glb").instantiate()
 	add_child(model)
 	model.rotation.y = PI
-	preload("res://warrior.gd").equip(model,player)
+	rig=preload("res://warrior.gd").equip(model,player)
 	player.advance(0)
 	var ambience := WorldEnvironment.new()
 	var env := Environment.new()

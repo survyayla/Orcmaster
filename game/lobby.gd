@@ -10,8 +10,8 @@ const INK = Color("0b1019ed")
 const DARK = Color("050910")
 const CHAPTERS = ["Kırık Kapı", "Kül Köprüsü", "Son Ocak", "Cüruf Yolu", "Zincir Avlusu",
 	"Körükler", "Demir Geçit", "Kül Sarnıcı", "İç Sur", "Köz Tahtı"]
-const MENU = ["Karakter","Envanter","Ekipman","Yetenekler","Kostümler","Demirci","Rünler",
-	"Mücevherler","Evcil Hayvanlar","Başarımlar","Mağaza","Sandıklar","Sıralama","Ödüller","Hedefler"]
+const MENU = ["Ekipman","Envanter","Yetenekler","Kostümler","Demirci","Rünler",
+	"Mücevherler","Evcil Hayvanlar","Başarımlar","Mağaza","Sandıklar","Sıralama","Ödüller","Posta","Ayarlar"]
 const MODES = {
 	"PvE": ["Macera","Hikâye","Günlük Zindan","Sonsuz Kule"],
 	"PvP": ["1v1 Düello","3v3 Arena","Dereceli Savaş","Lonca Savaşı"],
@@ -38,8 +38,13 @@ var vertical := GradientTexture2D.new()
 var bottom := GradientTexture2D.new()
 var prefs := ConfigFile.new()
 var preview: SubViewport
+var champion:=preload("res://camp_hero.gd").new()
+var drag_distance:=0.
+var original_angle:=0.
+var turned:=false
 
 func _ready():
+	add_child(champion)
 	sans = get_theme_default_font()
 	shade.gradient = Gradient.new()
 	shade.gradient.colors = PackedColorArray([Color.WHITE,Color(1,1,1,0)])
@@ -60,11 +65,14 @@ func apply_settings():
 
 func _process(dt):
 	clock += dt
+	var live:bool=(pages.is_empty() or pages.back()=="Menü") and is_visible_in_tree()
+	champion.render_target_update_mode=SubViewport.UPDATE_ALWAYS if live else SubViewport.UPDATE_DISABLED
+	champion.process_mode=Node.PROCESS_MODE_INHERIT if live else Node.PROCESS_MODE_DISABLED
 	message_time = maxf(0,message_time-dt)
 	if message_time==0 and message!="":
 		message=""
 		queue_redraw()
-	if pages.is_empty() or message_time>0 or preview or pages.back()=="Macera":
+	if live or message_time>0 or preview or (not pages.is_empty() and pages.back()=="Macera"):
 		queue_redraw()
 
 func _notification(what):
@@ -99,16 +107,24 @@ func at_point(p: Vector2) -> String:
 
 func _gui_input(event):
 	if event is InputEventMouseMotion:
+		if pressed=="Muhafız":
+			drag_distance+=event.relative.x/ui_scale
+			turned=turned or absf(drag_distance)>7.
+			champion.facing=original_angle-drag_distance*.008
+			return
 		if pressed=="Döndür" and preview:
 			preview.angle -= event.relative.x*.012/ui_scale
 			return
 		hover = at_point(event.position)
-		mouse_default_cursor_shape = CURSOR_ARROW if hover=="" else CURSOR_POINTING_HAND
+		mouse_default_cursor_shape = CURSOR_DRAG if hover=="Muhafız" else CURSOR_ARROW if hover=="" else CURSOR_POINTING_HAND
 		queue_redraw()
 	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:
 		var key := at_point(event.position)
 		if event.pressed:
 			pressed = key
+			turned=false
+			drag_distance=0.
+			original_angle=champion.facing
 		else:
 			if key!="" and pressed==key:
 				act(key)
@@ -143,10 +159,14 @@ func act(key: String):
 			apply_settings()
 		"Sefer","Hedefler":
 			pages.append(CHAPTERS[suggested_stage()])
-		"Warrior":
+		"Kamp":
+			champion.facing=champion.REST
+		"Muhafız":
+			if not turned: act("Warrior")
+		"Warrior","Karakter":
 			preview = preload("res://fitting_room.gd").new()
 			add_child(preview)
-			pages.append(key)
+			pages.append("Warrior")
 		"Odak":
 			preview.close_up = not preview.close_up
 		"Döndür":
@@ -224,26 +244,43 @@ func _draw():
 		draw_campaign(pages.back())
 		return
 	var art_size := Vector2(CAMP.get_size())*maxf(w/CAMP.get_width(),h/CAMP.get_height())
-	var offset := Vector2((w-art_size.x)*0.5,(h-art_size.y)*0.12)
+	var offset := Vector2((w-art_size.x)*0.5,(h-art_size.y)*.23)
 	draw_texture_rect(CAMP,Rect2(offset,art_size),false)
+	var fire:=offset+art_size*Vector2(.804,.744)
 	if prefs.get_value("game","embers",true):
-		embers(offset+art_size*Vector2(0.75,0.765))
+		embers(fire)
+		for i in 3:
+			var pulse:=1.+.075*sin(clock*6.+i)
+			draw_circle(fire-Vector2(0,21),pulse*(38+25*i),Color(1.,.34,.06,.048))
+	var hall:bool=not pages.is_empty() and pages.back()=="Menü"
+	var height:=minf(h*.90,w*.52) if hall else minf(h*.98,w*.645)
+	var extent:=Vector2(1.28,1.)*height
+	var anchor:=Vector2(w*(.24 if hall else .547),h-height*.5)
+	if hall:
+		anchor.y-=minf(48.,h*.065)
+	draw_texture_rect(champion.get_texture(),Rect2(anchor-extent*.5,extent),false)
+
 	# Vignettes keep typography clear against the moon and camp lights.
 	draw_texture_rect(shade,Rect2(0,0,325,h),false,Color("050810ac"))
-	draw_texture_rect(shade,Rect2(w-184,0,-184,h),false,Color("050810b4"))
+	draw_texture_rect(shade,Rect2(w-238,0,-238,h),false,Color("050810b4"))
 	draw_texture_rect(vertical,Rect2(0,0,w,114),false,Color("050810d4"))
 	draw_texture_rect(bottom,Rect2(0,h-155,w,155),false,Color("050810ff"))
-	draw_header()
-	draw_quests()
-	draw_shortcuts()
-	draw_footer()
-	if not pages.is_empty():
+	if hall:
+		draw_hall(anchor)
+	elif pages.is_empty():
+		draw_header()
+		draw_quests()
+		draw_shortcuts()
+		draw_footer()
+		areas["Muhafız"]=Rect2(anchor-Vector2(height*.275,height*.37),Vector2(.55*height,.72*height))
+	else:
 		areas.clear()
 		draw_rect(Rect2(0,0,w,h),Color("02060ac7"))
 		draw_dialog(pages.back())
 	if message_time>0:
-		frame(Rect2(w/2-245,h-115,490,46),INK,GOLD)
-		text_line(message,Vector2(w/2,h-85),18,IVORY,false,true)
+		var pos:=Vector2(w*.7,h*.5-88) if hall else Vector2(w/2,h-92)
+		frame(Rect2(pos-Vector2(245,23),Vector2(490,46)),INK,GOLD)
+		text_line(message,pos+Vector2(0,7),17,IVORY,false,true)
 
 func embers(source: Vector2):
 	for i in 48:
@@ -254,96 +291,128 @@ func embers(source: Vector2):
 		draw_circle(p,0.7+0.4*(i%3),Color(1,0.66,0.21,alpha))
 
 func draw_header():
-	var c := Vector2(65,59)
-	draw_texture_rect(shade,Rect2(58,21,265,74),false,Color("080c18c5"))
-	diamond(c,53,EDGE)
-	diamond(c,51,INK)
-	seal(c,41,Color("541c26"))
-	icon("spartan-helmet",c,58)
-	diamond(c+Vector2.DOWN*43,6)
-	text_line("Warrior",Vector2(124,49),26,IVORY,true)
-	text_line("Sv. 1",Vector2(254,48),16,GOLD)
-	draw_line(Vector2(122,58),Vector2(287,58),EDGE,1)
-	diamond(Vector2(122,58),3)
-	icon("crossed-swords",Vector2(136,76),22,GOLD)
-	text_line("800 CP",Vector2(155,83),19,GOLD)
-	region("Warrior",Rect2(12,10,280,100))
+	var c:=Vector2(70,62)
+	draw_texture_rect(shade,Rect2(0,0,368,115),false,Color("060c17c1"))
+	diamond(c,59,EDGE)
+	diamond(c,57,INK)
+	seal(c,47,Color("44202e"))
+	var points:=PackedVector2Array()
+	var uv:=PackedVector2Array()
+	for i in 72:
+		var d:=Vector2.RIGHT.rotated(TAU*i/72.)
+		points.append(c+d*42)
+		uv.append(Vector2(.5,.5)+d*.495)
+	draw_polygon(points,PackedColorArray([Color.WHITE]),uv,champion.badge.get_texture())
+	diamond(c+Vector2.DOWN*43,15,GOLD)
+	diamond(c+Vector2.DOWN*43,13,Color("731b2b"))
+	text_line("1",c+Vector2(0,48),15,IVORY,false,true)
+	text_line("Köz Muhafızı",Vector2(133,52),24,IVORY,true)
+	draw_line(Vector2(133,62),Vector2(318,62),EDGE)
+	diamond(Vector2(133,62),3)
+	diamond(Vector2(318,62),3)
+	icon("crossed-swords",Vector2(145,82),20,GOLD)
+	text_line("800 CP",Vector2(163,89),18,GOLD)
+	region("Warrior",Rect2(12,8,322,110))
+	var start:=w-671
+	frame(Rect2(start,20,408,43),Color("080f1adb"),Color("917042"),10)
 	for i in 4:
-		var x := w/2-239+i*124
-		frame(Rect2(x,25,106,34),Color("070e17de"),Color("866f4c"),6)
-		var tint: Color = [Color("ffd059"),Color("cee3ef"),Color("78ddff"),Color("ffc86d")][i]
-		icon(["coins","metal-bar","cut-diamond","heavy-lightning"][i],Vector2(x+18,42),31,tint)
-		text_line(str(bridge_save.value(["gold","iron"][i])) if i<2 else "—",Vector2(x+60,49),19,IVORY,false,true)
-		if i>=2: lock(Vector2(x+95,42))
-		region(["Altın","Demir","Elmas","Enerji"][i],Rect2(x-4,14,115,56))
-		var p := Vector2(w-220+i*57,43)
+		var x:=start+i*102
+		if i>0:
+			draw_line(Vector2(x,30),Vector2(x,53),Color("8d7049"))
+		var tint:Color=[Color("ffd059"),Color("cee3ef"),Color("78ddff"),Color("ffc86d")][i]
+		icon(["coins","metal-bar","cut-diamond","heavy-lightning"][i],Vector2(x+23,41),27,tint)
+		var amount:=str(bridge_save.value(["gold","iron"][i])) if i<2 else "—"
+		text_line(amount,Vector2(x+65,48),18 if amount.length()<6 else 14,IVORY,false,true)
+		if i>=2: lock(Vector2(x+86,41))
+		region(["Altın","Demir","Elmas","Enerji"][i],Rect2(x,13,102,57))
+		var p:=Vector2(w-219+i*56,41)
 		seal(p,21)
-		icon(["ringing-bell","chat-bubble","envelope","big-gear"][i],p,25)
+		icon(["ringing-bell","chat-bubble","envelope","big-gear"][i],p,24)
 		if i<3: lock(p+Vector2(15,16))
 		region(["Bildirimler","Sohbet","Posta","Ayarlar"][i],Rect2(p-Vector2.ONE*26,Vector2.ONE*52))
 
 func draw_quests():
-	var y := h*0.39
-	var base := Vector2(26,y)
-	frame(Rect2(base,Vector2(280,90)),Color("090f1bec"),GOLD,10)
-	draw_rect(Rect2(base+Vector2(3,11),Vector2(3,68)),Color("bb3430"))
-	var badge := base+Vector2(39,45)
-	diamond(badge,28,EDGE)
-	diamond(badge,26,Color("691e29"))
-	icon("tattered-banner",badge,33)
-	text_line("ANA GÖREV",base+Vector2(78,34),15,GOLD,true)
-	text_line("1-2   Kül Köprüsü" if suggested_stage() else "1-1   Kırık Kapı",base+Vector2(77,66),20)
-	draw_polyline(PackedVector2Array([base+Vector2(252,37),base+Vector2(260,45),base+Vector2(252,53)]),GOLD,2,true)
-	region("Hedefler",Rect2(base,Vector2(280,90)))
+	var a:=Vector2(32,h*.41)
+	var chapter:=suggested_stage()
+	var stars:=bridge_save.stars(STAGES[chapter])
+	draw_texture_rect(shade,Rect2(-4,a.y-18,390,263),false,Color("040917da"))
+	draw_texture_rect(shade,Rect2(0,a.y-3,377,111),false,Color("13182aea"))
+	for dy in [0.,104.]:
+		draw_line(a+Vector2(-12,dy),a+Vector2(269,dy),EDGE,1.)
+		diamond(a+Vector2(269,dy),3)
+	draw_line(a+Vector2(-12,0),a+Vector2(-12,104),GOLD,2.)
+	var emblem:=a+Vector2(25,45)
+	diamond(emblem,33,GOLD)
+	diamond(emblem,31,Color("6b1928"))
+	diamond(emblem,26,Color("932837"))
+	icon("tattered-banner",emblem,36,IVORY)
+	text_line("ANA GÖREV    •    1-%d"%(chapter+1),a+Vector2(73,27),15,GOLD,true)
+	text_line(CHAPTERS[chapter],a+Vector2(72,62),26,IVORY,true)
+	for i in 3:
+		var star:=PackedVector2Array()
+		var center:=a+Vector2(84+i*26,83)
+		for j in 10:
+			star.append(center+Vector2.UP.rotated(j*PI/5.)*(10. if j%2==0 else 4.6))
+		draw_colored_polygon(star,GOLD if i<stars else Color("141d2c"))
+		star.append(star[0])
+		draw_polyline(star,IVORY if i<stars else Color("999389"),1.,true)
+	var tip:=a+Vector2(263+2*sin(clock*3.),52)
+	draw_polyline(PackedVector2Array([tip-Vector2(7,9),tip,tip+Vector2(-7,9)]),GOLD,2.,true)
+	region("Hedefler",Rect2(a-Vector2(12,0),Vector2(290,105)))
 	for i in 2:
-		var a := base+Vector2(0,100+i*54)
-		var title := "Günlük Görevler" if i==0 else "Haftalık Görevler"
-		frame(Rect2(a,Vector2(242,48)),Color("0a111cda"),Color("736448"),5)
-		icon("scroll-unfurled" if i==0 else "calendar",a+Vector2(28,24),26,DIM)
-		text_line(title,a+Vector2(52,30),17,DIM)
-		icon("padlock",a+Vector2(219,24),16,GOLD)
-		region(title,Rect2(a,Vector2(242,48)))
+		var b:=a+Vector2(0,117+i*52)
+		var title:="Günlük Görevler" if i==0 else "Haftalık Görevler"
+		icon("scroll-unfurled" if i==0 else "calendar",b+Vector2(18,24),25,GOLD)
+		text_line(title,b+Vector2(45,30),17,DIM)
+		icon("padlock",b+Vector2(213,24),15,GOLD)
+		if i==0: draw_line(b+Vector2(5,50),b+Vector2(229,50),Color("ad96646a"))
+		region(title,Rect2(b,Vector2(241,48)))
 
 func draw_shortcuts():
 	for i in 3:
-		var p := Vector2(w-73,h/2-122+i*114)
-		var title: String = ["Etkinlikler","Giriş Ödülü","Mağaza"][i]
-		diamond(p,41,EDGE)
-		diamond(p,39,DARK)
-		seal(p,32,Color("18202b"))
-		icon(["knight-banner","present","open-treasure-chest"][i],p,41,GOLD)
+		var p:=Vector2(w-74,h*.5-120+i*118)
+		var title:String=["Etkinlikler","Giriş Ödülü","Mağaza"][i]
+		diamond(p,42,GOLD)
+		diamond(p,40,DARK)
+		seal(p,33,Color("18202b"))
+		icon(["knight-banner","present","open-treasure-chest"][i],p,39,GOLD)
 		lock(p+Vector2(25,20))
-		text_line(title,p+Vector2(0,57),17,IVORY,false,true)
+		text_line(title,p+Vector2(0,58),17,IVORY,false,true)
 		region(title,Rect2(p-Vector2(56,43),Vector2(112,106)))
 
 func draw_footer():
-	var y := h-99
-	draw_rect(Rect2(0,y,w,99),Color("080d16e0"))
+	var y:=h-94
+	draw_rect(Rect2(0,y,w,94),Color("070c16e8"))
+	draw_texture_rect(vertical,Rect2(0,y,w,78),false,Color("24344c66"))
 	draw_line(Vector2(0,y),Vector2(w,y),EDGE,1.4)
 	draw_line(Vector2(0,y+4),Vector2(w,y+4),Color("75604685"))
-	for i in 5:
-		var p := Vector2(64+i*109,y+39)
-		var title: String = ["Menü","Arkadaşlar","Lonca","Kamp","PvP"][i]
-		if i==4: p.x=w-463
-		footer_item(title,["menu","three-friends","knight-banner","campfire","sword-clash"][i],p,i!=0)
-	footer_item("Co-op","backup",Vector2(w-363,y+39),true)
-	footer_item("PvE","castle",Vector2(w-263,y+39),false)
-	var center := (w-90)/2
-	diamond(Vector2(center,y),7,GOLD)
-	diamond(Vector2(center,y),4,Color("8b1e1d"))
-	text_line("ORCMASTER",Vector2(center,y+56),26,GOLD,true,true)
+	for i in 4:
+		var p:=Vector2(66+i*104,y+37)
+		footer_item(["Menü","Arkadaşlar","Lonca","Kamp"][i],["menu","three-friends","knight-banner","campfire"][i],p,i==1 or i==2)
+		if i<3:
+			draw_line(p+Vector2(52,-15),p+Vector2(52,35),Color("9c7f504d"))
+	for i in 3:
+		footer_item(["PvP","Co-op","PvE"][i],["sword-clash","backup","castle"][i],Vector2(w-464+i*93,y+37),i<2)
+	var center:=w*.5-42
+	diamond(Vector2(center,y),9,GOLD)
+	diamond(Vector2(center,y),7,Color("6f1625"))
+	diamond(Vector2(center,y),3,Color("ffac55"))
+	text_line("ORCMASTER",Vector2(center,y+53),29,GOLD,true,true)
 	for side in [-1,1]:
-		var tip := Vector2(center+side*69,y+70)
+		var tip:=Vector2(center+side*72,y+68)
 		diamond(tip,3)
 		draw_line(tip,tip+Vector2(side*25,0),EDGE)
-		draw_line(Vector2(center+side*12,y),Vector2(center+side*23,y+10),GOLD)
-		draw_line(Vector2(center+side*23,y+10),Vector2(center+side*84,y+10),EDGE)
-	draw_line(Vector2(center-59,y+70),Vector2(center+59,y+70),EDGE)
-	diamond(Vector2(center,y+70),4)
-	primary("Sefer",Rect2(w-209,y+13,188,74))
+		draw_line(Vector2(center+side*15,y),Vector2(center+side*26,y+11),GOLD)
+		draw_line(Vector2(center+side*26,y+11),Vector2(center+side*99,y+11),EDGE)
+	draw_line(Vector2(center-61,y+68),Vector2(center+61,y+68),EDGE)
+	diamond(Vector2(center,y+68),4)
+	primary("Sefer",Rect2(w-220,y+10,199,73))
 
 func footer_item(title: String, id: String, p: Vector2, locked: bool):
 	var tint := Color("d6d1c5") if locked else GOLD
+	if id=="campfire":
+		draw_line(p+Vector2(-37,-36),p+Vector2(37,-36),GOLD,3)
+		diamond(p+Vector2(0,-36),5)
 	if id=="menu":
 		for i in [-1,0,1]:
 			draw_line(p+Vector2(-16,i*10),p+Vector2(16,i*10),GOLD,3)
@@ -364,21 +433,57 @@ func primary(key: String, r: Rect2):
 	text_line("SEFER" if key=="Sefer" else "BAŞLAT",p+Vector2(22,9),25,IVORY,true,true)
 	region(key,r)
 
+func draw_hall(center:Vector2):
+	# Keep the 3D portrait visible to the left of every menu shortcut.
+	var a:=Vector2(w*.695-366,h*.5-306)
+	var panel:=Rect2(a,Vector2(732,612))
+	draw_texture_rect(bottom,Rect2(0,h-200,w,200),false,DARK)
+	draw_texture_rect(shade,Rect2(w*.27,0,-w*.73,h),false,Color("050a15ed"))
+	text_line("Köz Muhafızı",Vector2(center.x,h-81),31,IVORY,true,true)
+	text_line("Seviye 1     •     800 CP",Vector2(center.x,h-45),17,GOLD,false,true)
+	frame(Rect2(26,25,110,48),INK,GOLD)
+	text_line("‹  Geri",Vector2(81,56),20,IVORY,false,true)
+	region("Geri",Rect2(26,25,110,48))
+	areas["Muhafız"]=Rect2(0,82,a.x,h-82)
+	frame(panel,Color("080f1ceb"),EDGE,19)
+	frame(panel.grow(-6),Color("10192955"),Color("915e3680"),14)
+	text_line("Menü",a+Vector2(366,56),32,GOLD,true,true)
+	for side in [-1.,1.]:
+		var end:=a+Vector2(366+side*103,45)
+		diamond(end,4)
+		draw_line(end,end+Vector2(222*side,0),EDGE,1.)
+	for i in 3:
+		var key:String=["Karakter","Hedefler","Macera"][i]
+		var box:=Rect2(a+Vector2(31+228*i,85),Vector2(214,127))
+		frame(box,Color("261622"),GOLD,11)
+		frame(box.grow(-4),Color("65202d") if i==1 else Color("1f334b"),EDGE,9)
+		draw_texture_rect(bottom,box.grow(-7),false,Color("070b18db"))
+		var tip:=box.position+Vector2(107,35)
+		icon(["spartan-helmet","tattered-banner","treasure-map"][i],tip,41,GOLD)
+		text_line(key,tip+Vector2(0,47),21,IVORY,true,true)
+		text_line(["Köz Muhafızı",CHAPTERS[suggested_stage()],"Dökümhane"][i],tip+Vector2(0,72),16,DIM,false,true)
+		region(key,box)
+	for i in MENU.size():
+		var key:String=MENU[i]
+		var p:=a+Vector2(31+(i%3)*228,239+int(i/3.)*69)
+		var box:=Rect2(p,Vector2(214,55))
+		var active:=key=="Ayarlar"
+		frame(box,Color("263b50" if active else "111c2bee"),GOLD if active else Color("534c43"),6)
+		text_line(key,p+Vector2(15,34),17,IVORY if active else DIM)
+		icon("big-gear" if active else "padlock",p+Vector2(190,27),21 if active else 15,GOLD if active else Color("b5a17c"))
+		region(key,box)
+
 func draw_dialog(page: String):
 	var r := Rect2((w-820)/2,(h-508)/2,820,508)
 	var a := r.position
 	frame(r,Color("0b121dfc"),GOLD,18)
 	frame(r.grow(-6),Color("131c2b88"),EDGE,14)
-	text_line(page,Vector2(w/2,a.y+58),32,GOLD,true,true)
+	text_line("Karakter" if page=="Warrior" else page,Vector2(w/2,a.y+58),32,GOLD,true,true)
 	draw_line(a+Vector2(38,82),a+Vector2(782,82),EDGE)
 	diamond(a+Vector2(410,82),5)
 	text_line("‹  Geri",a+Vector2(36,54),20)
 	region("Geri",Rect2(a+Vector2(18,12),Vector2(105,64)))
 	match page:
-		"Menü":
-			for i in MENU.size():
-				var key: String = MENU[i]
-				tile(key,key,a+Vector2(34+(i%3)*254,103+int(i/3.0)*76),240,key!="Hedefler")
 		"Warrior":
 			draw_warrior(a)
 		"Ayarlar":

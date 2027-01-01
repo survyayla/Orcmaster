@@ -15,6 +15,22 @@ func click(lobby, key):
 	await process_frame
 	await process_frame
 
+func rotate_guard(lobby):
+	var start:float=lobby.champion.facing
+	var button:=InputEventMouseButton.new()
+	button.position=lobby.areas["Muhafız"].get_center()*lobby.ui_scale
+	button.button_index=MOUSE_BUTTON_LEFT
+	button.pressed=true
+	lobby._gui_input(button)
+	assert(lobby.pressed=="Muhafız")
+	var drag:=InputEventMouseMotion.new()
+	drag.relative=Vector2(78.,0)*lobby.ui_scale
+	lobby._gui_input(drag)
+	button.pressed=false
+	lobby._gui_input(button)
+	assert(not is_equal_approx(start,lobby.champion.facing))
+	assert(lobby.preview==null)
+
 func run():
 	change_scene_to_file("res://lobby.tscn")
 	await scene_changed
@@ -22,7 +38,27 @@ func run():
 	var lobby = current_scene
 	var file:="user://lobby_%d.cfg"%Time.get_ticks_usec()
 	lobby.bridge_save=lobby.Progress.new(file)
+	assert(lobby.champion.rig.has_node("EmberGuard"))
+	rotate_guard(lobby)
+	await click(lobby,"Kamp")
+	assert(is_equal_approx(lobby.champion.facing,lobby.champion.REST))
+	await click(lobby,"Muhafız")
+	assert(lobby.preview and lobby.pages.back()=="Warrior")
+	await click(lobby,"Geri")
 	await click(lobby,"Menü")
+	rotate_guard(lobby)
+	await click(lobby,"Karakter")
+	assert(lobby.preview and lobby.pages.back()=="Warrior")
+	await click(lobby,"Geri")
+	await click(lobby,"Macera")
+	assert(lobby.pages.back()=="Macera")
+	await click(lobby,"Geri")
+	await click(lobby,"Hedefler")
+	assert(lobby.pages.back()=="Kırık Kapı")
+	await click(lobby,"Geri")
+	await click(lobby,"Ayarlar")
+	assert(lobby.pages.back()=="Ayarlar")
+	await click(lobby,"Geri")
 	assert(lobby.pages.back()=="Menü")
 	await click(lobby,"Demirci")
 	assert(lobby.message.contains("Kırık Kapı"))
@@ -93,5 +129,5 @@ func run():
 	await scene_changed
 	assert(current_scene.name=="Kamp")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
-	print("PASS preview, modes, map, 1-1, 1-2, defeat, retry and return")
+	print("PASS camp rotation, character, menu shortcuts, preview, modes, map, 1-1, 1-2, defeat, retry and return")
 	quit()
